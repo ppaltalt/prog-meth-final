@@ -5,13 +5,19 @@ A Simple JavaFX Fishing Game.
 abstract class Bait:
 3 Child classes - NormalBait, RareBait, SuperBait
 NormalBait: Unlimited, Can catch Common and Rare.
-RareBait: Limited, Costs 100 Points. Can catch Common, Rare and Super Rare. 
-SuperBait: Limited, Gained from catching "Super Bait". Can catch Rare, Super Rare and SSR. Does not catch Common.
+RareBait: Limited, Costs 100 Points. Can catch Common, Rare and SR. 
+SuperBait: Limited, Gained from catching "Super Bait". Can catch Rare, SR and SSR. Does not catch Common.
+
+abstract class Fish:
+4 Child abstract classes:
+- CommonFish
+- RareFish
+- SRFish
+- SSRFish
+
+Each abstract class contains child classes for each fish.
 
 ### Interface
-abstract class Fish:
-30 Different Fish as separate child classes. Implementing one or multiple FishBehavior.
-
 abstract class FishBehavior:
 Children of this class are interfaces that describe the behavior of fish during minigames. Fish can have multiple behaviors.
 Examples are:
@@ -19,3 +25,4 @@ Examples are:
 - JoltingBehavior (Fish may periodically jolt in different directions)
 
 ### Polymorphism
+Different fish show different descriptions after being caught.
