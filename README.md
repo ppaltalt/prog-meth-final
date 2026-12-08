@@ -3,10 +3,12 @@ A Simple JavaFX Fishing Game.
 
 ### Inheritance
 abstract class Bait:
-3 Child classes - NormalBait, RareBait, SuperBait
-NormalBait: Unlimited, Can catch Common and Rare.
-RareBait: Limited, Costs 100 Points. Can catch Common, Rare and SR. 
-SuperBait: Limited, Gained from catching "Super Bait". Can catch Rare, SR and SSR. Does not catch Common.
+5 Child Classes
+NormalBait: Unlimited Use. Catches C and R.
+BlueBait: Costs 100 Points. Guaranteed to catch a R.
+Wormfish: Only gained by catching "Wormfish." Catches R and SR.
+MegaBait: Costs 1000 Points. Guaranteed to catch an SR.
+GoldWormfish: Only gained by catching "Gold Wormfish." Catches R, SR and SSR
 
 abstract class Fish:
 4 Child abstract classes:
