@@ -50,7 +50,7 @@ public class CollectionScreen extends GameScreen {
 
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
-        footer.add(createButton("Back", () -> window.showScreen(GameWindow.MENU)), BorderLayout.EAST);
+        footer.add(createButton("Back", window::goBack), BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
     }
 

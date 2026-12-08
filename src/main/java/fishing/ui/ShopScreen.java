@@ -64,7 +64,7 @@ public class ShopScreen extends GameScreen {
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
         footer.add(messageLabel, BorderLayout.CENTER);
-        footer.add(createButton("Back", () -> window.showScreen(GameWindow.MENU)), BorderLayout.EAST);
+        footer.add(createButton("Back", window::goBack), BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
     }
 

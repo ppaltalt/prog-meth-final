@@ -36,6 +36,8 @@ public class GameWindow extends JFrame {
     private final JPanel cardPanel = new JPanel(cards);
     private final Map<String, GameScreen> screens = new HashMap<>();
     private GameScreen currentScreen;
+    private String currentName;
+    private String previousName = MENU;
 
     /**
      * @param state the game to show
@@ -73,10 +75,17 @@ public class GameWindow extends JFrame {
         }
         if (currentScreen != null) {
             currentScreen.onExit();
+            previousName = currentName;
         }
         currentScreen = next;
+        currentName = name;
         cards.show(cardPanel, name);
         next.onEnter();
+    }
+
+    /** Goes back to the screen shown before this one, for example from the shop back to the lake. */
+    public void goBack() {
+        showScreen(previousName == null || previousName.equals(currentName) ? MENU : previousName);
     }
 
     /** @return the game being played */

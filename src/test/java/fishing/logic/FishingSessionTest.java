@@ -84,6 +84,31 @@ class FishingSessionTest {
     }
 
     @Test
+    void lineTimeCountsOnlyWhileTheLineIsInTheWater() {
+        assertEquals(0, session.getLineTime());
+        session.pressSpace();
+        session.update(0.3);
+        assertEquals(0, session.getLineTime(), "charging does not count");
+        session.releaseSpace();
+        session.update(1.0);
+        assertEquals(1.0, session.getLineTime(), 1e-9);
+        session.reset();
+        assertEquals(0, session.getLineTime());
+    }
+
+    @Test
+    void lineTimeStopsWhenTheCastEnds() {
+        cast();
+        waitWhile(FishingPhase.WAITING, FishingSession.MAX_WAIT_SECONDS + 1);
+        waitWhile(FishingPhase.BITE, 10);
+        assertEquals(FishingPhase.LOST, session.getPhase());
+        double atEnd = session.getLineTime();
+        assertTrue(atEnd > 0);
+        session.update(2.0);
+        assertEquals(atEnd, session.getLineTime(), 1e-9);
+    }
+
+    @Test
     void startsReady() {
         assertEquals(FishingPhase.READY, session.getPhase());
     }

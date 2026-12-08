@@ -2,22 +2,22 @@
 
 This is a working starting point for the fishing game. It runs as-is with 9 example fish. Your job is to add the rest of the fish, the pictures, and anything else you want. All the fishing rules follow the *Fishing Mechanic Design* doc.
 
-It uses only plain Java 21 (Swing for the window, `javax.sound` for sound), so there is nothing extra to install. JUnit 5 is used for the tests and Gradle downloads it for you.
+It uses only plain Java 21 (Swing for the window, `javax.sound` for sound), so there is nothing extra to install. JUnit 5 is used for the tests and Gradle downloads it for you. The project includes the Gradle wrapper (`gradlew`, `gradlew.bat` and the `gradle/` folder), so you don't need to install Gradle: the first run downloads it. On Windows type `gradlew` instead of `./gradlew`.
 
 ## Run it
 
 | What | IntelliJ IDEA | Terminal |
 | --- | --- | --- |
-| Open the project | File > Open, pick this folder (it loads as a Gradle project) | |
-| Play | Run `fishing.ui.Main` | `./gradlew run` (`gradlew.bat run` on Windows) |
+| Open the project | File > Open, pick the `fishing-game` folder (it loads as a Gradle project) | |
+| Play | Run `fishing.ui.Main`, or Gradle panel > Tasks > application > run | `./gradlew run` |
 | Run the tests | Right-click `src/test/java` > Run 'All Tests' | `./gradlew test` |
 | Build the jar | Gradle panel > Tasks > build > build | `./gradlew build` |
-| Start the jar | Double-click `build/libs/prog-meth-final-1.0-SNAPSHOT.jar` | `java -jar build/libs/prog-meth-final-1.0-SNAPSHOT.jar` |
+| Start the jar | Double-click `build/libs/fishing-game-1.0.jar` | `java -jar build/libs/fishing-game-1.0.jar` |
 | Make the Javadoc | Gradle panel > Tasks > documentation > javadoc | `./gradlew javadoc` (output: `build/docs/javadoc`) |
 
-Eclipse works too: File > Import > Gradle > Existing Gradle Project.
+Eclipse works too: File > Import > Gradle > Existing Gradle Project. The build settings are in `build.gradle`.
 
-**Controls:** SPACE does everything. Hold and release to cast, press when the bobber dips, hold to raise the line bar during the fight, press to continue. Use the mouse for menus and the bait drop-down.
+**Controls:** SPACE does everything. Hold and release to cast, press when the bobber dips, hold to raise the green zone during the fight, press to continue. On the lake, click a bait slot (top left) to put it on the hook, + to open the shop, the book (bottom left) to see your collection, and the house or ESC for the menu. Bait slots and the book are locked while a cast is under way. The hourglass shows how long the line has been in the water.
 
 **Demo mode:** the menu's *Time* drop-down switches from the real clock to a fixed Dawn, Day, Dusk or Night, so you can show night fish in the video at any hour.
 
@@ -68,7 +68,7 @@ public class Sunfish extends Fish {
    Leave out the times to make a fish active all day.
 
 2. Add `new Sunfish()` to the list in `FishCatalog.createDefault()`.
-3. Optional: put `sunfish.png` in `src/main/resources/images/fish/`. Without it the game draws a shape in the rarity's colour.
+3. Optional: put `sunfish.png` in `src/main/resources/images/fish/`, or add a `fish("sunfish.png", ...)` line to `tools/gen_icons.py` and run `python3 tools/gen_icons.py src/main/resources/images`. Without a picture the game draws a shape in the rarity's colour.
 
 The test `everyFishInTheGameHasBehavioursAndAPicture` checks every fish you add. Aim for 12 Common, 9 Rare, 6 Super Rare and 3 SSR, spread so every time of day has fish of each rarity.
 
@@ -126,6 +126,7 @@ Make a class that implements `Purchasable` (name, price, and what happens when i
 ## Still to do
 
 - [ ] Add the other 21 fish and their pictures.
-- [ ] Draw or find a player picture (`images/player.png`) and better sounds, or keep the placeholders.
+- [x] Pictures for the player, the 9 example fish and the lake screen icons (made by `tools/gen_icons.py`).
+- [ ] Better sounds, or keep the placeholders.
 - [ ] Optional: background music, saving progress to a file.
 - [ ] Report: user manual, UML (the packages above map straight to a class diagram), Javadoc (`./gradlew javadoc`).

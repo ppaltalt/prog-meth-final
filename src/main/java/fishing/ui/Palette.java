@@ -19,6 +19,16 @@ public final class Palette {
     public static final Color BAR_ON_FISH = new Color(90, 220, 120, 180);
     /** Line bar while the fish is outside it. */
     public static final Color BAR_OFF_FISH = new Color(240, 170, 60, 180);
+    /** Thick outlines of the hand-drawn style on the lake screen. */
+    public static final Color INK = new Color(28, 28, 34);
+    /** Paper-white fill of the lake screen's boxes. */
+    public static final Color PAPER = new Color(255, 253, 245);
+    /** Highlight ring around the chosen bait. */
+    public static final Color SELECTED = new Color(255, 200, 40);
+    /** Green zone of the fishing bar. */
+    public static final Color ZONE = new Color(110, 230, 80);
+    /** Big counters such as points and the timer. */
+    public static final Font COUNTER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 34);
     /** Big titles. */
     public static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 40);
     /** Headings and buttons. */

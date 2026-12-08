@@ -39,6 +39,7 @@ public class FishingSession {
     private boolean spaceHeld;
     private CastZone castZone = CastZone.OPEN_WATER;
     private double waitElapsed;
+    private double lineTime;
     private double biteTime;
     private double nibbleTimeLeft;
     private Fish hookedFish;
@@ -92,6 +93,9 @@ public class FishingSession {
      * @param dt seconds since the last frame
      */
     public void update(double dt) {
+        if (phase == FishingPhase.WAITING || phase == FishingPhase.BITE || phase == FishingPhase.FIGHTING) {
+            lineTime += dt;
+        }
         switch (phase) {
             case CHARGING -> castMeter.update(dt);
             case WAITING -> updateWaiting(dt);
@@ -109,6 +113,7 @@ public class FishingSession {
         hookedFish = null;
         minigame = null;
         nibbleTimeLeft = 0;
+        lineTime = 0;
         message = "Hold SPACE to cast.";
     }
 
@@ -124,6 +129,7 @@ public class FishingSession {
         double wait = MIN_WAIT_SECONDS + random.nextDouble() * (MAX_WAIT_SECONDS - MIN_WAIT_SECONDS);
         biteTime = wait * castZone.getWaitMultiplier();
         waitElapsed = 0;
+        lineTime = 0;
         nibbleTimeLeft = 0;
         nibbleTimes.clear();
         int nibbles = random.nextInt(MAX_FAKE_NIBBLES + 1);
@@ -222,6 +228,14 @@ public class FishingSession {
     /** @return the current step of the cast */
     public FishingPhase getPhase() {
         return phase;
+    }
+
+    /**
+     * @return seconds the line has been in the water this cast (waiting, biting and fighting);
+     *         it stops when the cast ends and goes back to 0 at the next cast
+     */
+    public double getLineTime() {
+        return lineTime;
     }
 
     /** @return the line to show the player */

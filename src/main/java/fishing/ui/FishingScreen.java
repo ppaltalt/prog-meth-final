@@ -7,42 +7,43 @@ import fishing.logic.GameState;
 import fishing.logic.LineBalanceMinigame;
 import fishing.model.CastZone;
 import fishing.model.CatchReward;
-import fishing.model.Player;
 import fishing.model.TimeOfDay;
 import fishing.model.bait.Bait;
 import fishing.model.bait.NormalBait;
+import fishing.model.bait.RareBait;
+import fishing.model.bait.SuperBait;
 import fishing.model.fish.Fish;
 
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.InputMap;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.Timer;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
-import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
-import java.awt.FlowLayout;
+import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Path2D;
 import java.awt.geom.QuadCurve2D;
 import java.awt.image.BufferedImage;
+import java.util.List;
 
 /**
- * The lake. Draws the cast, the bobber, the line-balance fight and the catch card, and passes
- * SPACE presses to the {@link FishingSession}, which holds all the rules.
+ * The lake. Draws the hand-drawn style scene (bait slots, points box, fisher on the dock,
+ * bobber, fishing bar, collection book and line timer), and passes SPACE presses and clicks
+ * to the {@link FishingSession}, which holds all the rules.
  */
 public class FishingScreen extends GameScreen {
 
@@ -50,27 +51,46 @@ public class FishingScreen extends GameScreen {
     private static final double MAX_FRAME_SECONDS = 0.05;
     private static final double JOLT_SHAKE_THRESHOLD = 0.08;
     private static final double SHAKE_SECONDS = 0.25;
-    private static final int TOP_BAR_HEIGHT = 46;
-    private static final int WATER_TOP = 330;
-    private static final Point ROD_HAND = new Point(182, 248);
-    private static final Point ROD_TIP = new Point(270, 150);
-    private static final Point ROD_TIP_BENT = new Point(262, 190);
-    private static final int TRACK_X = 822;
-    private static final int TRACK_Y = 110;
-    private static final int TRACK_WIDTH = 48;
-    private static final int TRACK_HEIGHT = 400;
-    private static final int METER_X = 884;
-    private static final int METER_WIDTH = 18;
-    private static final Font EXCLAIM_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 40);
+
+    private static final int WATER_TOP = 430;
+    private static final int DOCK_TOP = 360;
+    private static final int DOCK_RIGHT = 300;
+    private static final int PLAYER_LEFT = 150;
+    private static final Point PLAYER_HAND_IN_IMAGE = new Point(104, 92);
+    private static final Point ROD_HAND = new Point(PLAYER_LEFT + PLAYER_HAND_IN_IMAGE.x,
+            DOCK_TOP - 175 + PLAYER_HAND_IN_IMAGE.y);
+    private static final Point ROD_TIP = new Point(420, 160);
+    private static final Point ROD_TIP_BENT = new Point(410, 205);
+
+    private static final int OUTLINE = 4;
+    private static final Rectangle BAIT_PANEL = new Rectangle(16, 16, 268, 132);
+    private static final int SLOT_SIZE = 64;
+    private static final int SLOT_TOP = 30;
+    private static final Rectangle PLUS_BUTTON = new Rectangle(132, 106, 36, 36);
+    private static final Rectangle POINTS_BOX = new Rectangle(724, 16, 220, 64);
+    private static final Rectangle HOME_BUTTON = new Rectangle(670, 22, 48, 48);
+    private static final Rectangle BOOK_BUTTON = new Rectangle(20, 540, 80, 80);
+    private static final Rectangle TIMER_AREA = new Rectangle(630, 572, 200, 56);
+
+    private static final int TRACK_X = 872;
+    private static final int TRACK_Y = 104;
+    private static final int TRACK_WIDTH = 60;
+    private static final int TRACK_HEIGHT = 516;
+    private static final int METER_X = 846;
+    private static final int METER_WIDTH = 14;
+    private static final Font EXCLAIM_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 44);
+    private static final Font COUNT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
+
+    /** The three bait slots, left to right. */
+    private static final List<Bait> SLOT_BAITS = List.of(new NormalBait(), new RareBait(), new SuperBait());
+    private static final String[] SLOT_ICONS = {"ui/bait_normal.png", "ui/bait_rare.png", "ui/bait_super.png"};
 
     private final FishingSession session;
     private final Timer timer;
-    private final JComboBox<Bait> baitBox = new JComboBox<>();
-    private final JLabel infoLabel;
-    private boolean updatingBaitBox;
     private long lastFrameNanos;
     private double animationTime;
     private double shakeTimeLeft;
+    private String hint = "";
 
     /**
      * @param window the game window
@@ -79,32 +99,21 @@ public class FishingScreen extends GameScreen {
         super(window);
         session = new FishingSession(window.getGameState());
         session.addListener(new SoundEffects());
-        infoLabel = createLabel("", Palette.BODY_FONT);
-        setLayout(new BorderLayout());
+        setLayout(null);
         setFocusable(true);
-        add(buildTopBar(), BorderLayout.NORTH);
-        bindSpaceKey();
+        bindKeys();
+        MouseHandler mouse = new MouseHandler();
+        addMouseListener(mouse);
+        addMouseMotionListener(mouse);
         timer = new Timer(FRAME_MILLIS, event -> tick());
     }
 
-    private JPanel buildTopBar() {
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
-        bar.setOpaque(false);
-        baitBox.setFocusable(false);
-        baitBox.setRenderer(new BaitRenderer());
-        baitBox.addActionListener(event -> onBaitChosen());
-        bar.add(createButton("Menu", () -> window.showScreen(GameWindow.MENU)));
-        bar.add(createLabel("Bait:", Palette.BODY_FONT));
-        bar.add(baitBox);
-        bar.add(infoLabel);
-        return bar;
-    }
-
-    private void bindSpaceKey() {
+    private void bindKeys() {
         InputMap inputs = getInputMap(WHEN_IN_FOCUSED_WINDOW);
         ActionMap actions = getActionMap();
         inputs.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, false), "spaceDown");
         inputs.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, true), "spaceUp");
+        inputs.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "menu");
         actions.put("spaceDown", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent event) {
@@ -118,6 +127,14 @@ public class FishingScreen extends GameScreen {
             public void actionPerformed(ActionEvent event) {
                 if (isShowing()) {
                     session.releaseSpace();
+                }
+            }
+        });
+        actions.put("menu", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                if (isShowing()) {
+                    window.showScreen(GameWindow.MENU);
                 }
             }
         });
@@ -141,8 +158,7 @@ public class FishingScreen extends GameScreen {
 
     @Override
     protected void refresh() {
-        refreshBaitBox();
-        updateInfo();
+        repaint();
     }
 
     private void tick() {
@@ -160,53 +176,77 @@ public class FishingScreen extends GameScreen {
         if (shakeTimeLeft > 0) {
             shakeTimeLeft -= dt;
         }
-        FishingPhase phase = session.getPhase();
-        baitBox.setEnabled(phase == FishingPhase.READY || phase == FishingPhase.CAUGHT
-                || phase == FishingPhase.LOST);
-        updateInfo();
         repaint();
     }
 
-    private void refreshBaitBox() {
-        updatingBaitBox = true;
-        Player player = window.getGameState().getPlayer();
-        baitBox.removeAllItems();
-        baitBox.addItem(new NormalBait());
-        for (Bait bait : player.getInventory().getAllBait().keySet()) {
-            baitBox.addItem(bait);
-        }
-        baitBox.setSelectedItem(player.getEquippedBait());
-        updatingBaitBox = false;
+    /** @return true while no cast is under way, so bait can be changed and the book is shown */
+    private boolean isIdle() {
+        FishingPhase phase = session.getPhase();
+        return phase == FishingPhase.READY || phase == FishingPhase.CAUGHT || phase == FishingPhase.LOST;
     }
 
-    private void onBaitChosen() {
-        if (updatingBaitBox || !(baitBox.getSelectedItem() instanceof Bait bait)) {
+    private int countOf(Bait bait) {
+        return window.getGameState().getPlayer().getInventory().getCount(bait);
+    }
+
+    private static Rectangle slotBounds(int index) {
+        int gap = (BAIT_PANEL.width - 3 * SLOT_SIZE) / 4;
+        return new Rectangle(BAIT_PANEL.x + gap + index * (SLOT_SIZE + gap), BAIT_PANEL.y + SLOT_TOP - 16,
+                SLOT_SIZE, SLOT_SIZE);
+    }
+
+    // ---------------------------------------------------------------- clicks
+
+    private void onClick(Point point) {
+        if (HOME_BUTTON.contains(point)) {
+            window.showScreen(GameWindow.MENU);
             return;
         }
+        if (!isIdle()) {
+            if (BAIT_PANEL.contains(point)) {
+                hint = "You can't change bait while fishing.";
+            }
+            return;
+        }
+        if (BOOK_BUTTON.contains(point)) {
+            window.showScreen(GameWindow.COLLECTION);
+        } else if (PLUS_BUTTON.contains(point)) {
+            window.showScreen(GameWindow.SHOP);
+        } else {
+            for (int i = 0; i < SLOT_BAITS.size(); i++) {
+                if (slotBounds(i).contains(point)) {
+                    equip(SLOT_BAITS.get(i));
+                }
+            }
+        }
+        repaint();
+    }
+
+    private void equip(Bait bait) {
         try {
             window.getGameState().getPlayer().equipBait(bait);
+            hint = bait.getName() + " is on the hook.";
         } catch (IllegalStateException e) {
-            refreshBaitBox();
+            hint = e.getMessage() + ". Press + to buy some.";
         }
     }
 
-    private void updateInfo() {
-        GameState state = window.getGameState();
-        String text = "Points: " + state.getPlayer().getPoints()
-                + "    Time: " + state.getClock().getTimeOfDay().getDisplayName()
-                + "    Collection: " + state.getCollection().getSpeciesCaught()
-                + " / " + state.getCatalog().getCollectibleCount();
-        if (!text.equals(infoLabel.getText())) {
-            infoLabel.setText(text);
+    private boolean isClickable(Point point) {
+        if (HOME_BUTTON.contains(point)) {
+            return true;
         }
-    }
-
-    private String describeBait(Bait bait) {
-        if (bait.isUnlimited()) {
-            return bait.getName() + " (unlimited)";
+        if (!isIdle()) {
+            return false;
         }
-        int count = window.getGameState().getPlayer().getInventory().getCount(bait);
-        return bait.getName() + " (" + count + " left)";
+        if (BOOK_BUTTON.contains(point) || PLUS_BUTTON.contains(point)) {
+            return true;
+        }
+        for (int i = 0; i < SLOT_BAITS.size(); i++) {
+            if (slotBounds(i).contains(point)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- drawing
@@ -217,28 +257,40 @@ public class FishingScreen extends GameScreen {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        Graphics2D scene = (Graphics2D) g2.create();
         if (shakeTimeLeft > 0) {
-            g2.translate(Math.sin(animationTime * 90) * 4, Math.cos(animationTime * 70) * 3);
+            scene.translate(Math.sin(animationTime * 90) * 4, Math.cos(animationTime * 70) * 3);
         }
-        drawBackground(g2, window.getGameState().getClock().getTimeOfDay());
-        drawFisher(g2);
+        TimeOfDay time = window.getGameState().getClock().getTimeOfDay();
+        drawBackground(scene, time);
+        drawDock(scene);
+        drawFisher(scene);
         switch (session.getPhase()) {
-            case CHARGING -> drawCastMeter(g2);
-            case WAITING, BITE -> drawLineAndBobber(g2);
-            case FIGHTING -> {
-                drawLineAndBobber(g2);
-                drawMinigame(g2);
-            }
-            case CAUGHT -> drawCatchCard(g2);
+            case CHARGING -> drawCastMeter(scene);
+            case WAITING, BITE, FIGHTING -> drawLineAndBobber(scene);
             default -> {
-                // READY and LOST: just the lake
+                // READY, CAUGHT and LOST: just the lake
             }
+        }
+        scene.dispose();
+
+        drawBaitPanel(g2);
+        drawPointsBox(g2, time);
+        drawIconButton(g2, "ui/home.png", HOME_BUTTON);
+        if (isIdle()) {
+            drawBook(g2);
+        }
+        drawTimer(g2);
+        if (session.getPhase() == FishingPhase.FIGHTING) {
+            drawMinigame(g2);
+        }
+        if (session.getPhase() == FishingPhase.CAUGHT) {
+            drawCatchCard(g2);
         }
         drawMessage(g2);
         g2.dispose();
-
-        g.setColor(new Color(0, 0, 0, 110));
-        g.fillRect(0, 0, getWidth(), TOP_BAR_HEIGHT);
     }
 
     private void drawBackground(Graphics2D g2, TimeOfDay time) {
@@ -246,75 +298,110 @@ public class FishingScreen extends GameScreen {
         int height = getHeight();
         Color sky = Palette.skyColor(time);
         g2.setPaint(new GradientPaint(0, 0, sky, 0, WATER_TOP, sky.brighter()));
-        g2.fillRect(-10, -10, width + 20, WATER_TOP + 10);
+        g2.fillRect(-10, -10, width + 20, WATER_TOP + 20);
         drawSunOrMoon(g2, time);
 
         Color water = Palette.waterColor(time);
+        Path2D surface = wave(WATER_TOP, 7, 0);
+        Path2D body = new Path2D.Double(surface);
+        body.lineTo(width + 10, height + 10);
+        body.lineTo(-10, height + 10);
+        body.closePath();
         g2.setPaint(new GradientPaint(0, WATER_TOP, water, 0, height, water.darker()));
-        g2.fillRect(-10, WATER_TOP, width + 20, height - WATER_TOP + 10);
+        g2.fill(body);
 
-        g2.setColor(new Color(255, 255, 255, 40));
-        g2.setStroke(new BasicStroke(2));
-        for (int row = 0; row < 8; row++) {
-            int y = WATER_TOP + 30 + row * 36;
-            int offset = (int) ((animationTime * 20 + row * 57) % 120);
-            for (int x = -120 + offset; x < width; x += 120) {
-                g2.drawLine(x, y, x + 40, y);
+        g2.setColor(new Color(255, 255, 255, 45));
+        g2.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int row = 1; row < 6; row++) {
+            int y = WATER_TOP + row * 34;
+            int offset = (int) ((animationTime * 20 + row * 57) % 140);
+            for (int x = -140 + offset; x < width; x += 140) {
+                g2.drawArc(x, y, 30, 10, 0, 180);
             }
         }
+        g2.setColor(new Color(40, 150, 240));
+        g2.setStroke(new BasicStroke(6, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.draw(surface);
+    }
 
-        g2.setColor(new Color(110, 75, 45));
-        g2.fillRect(-10, WATER_TOP - 20, 240, 22);
-        g2.setColor(new Color(85, 55, 30));
-        for (int x = 20; x < 230; x += 70) {
-            g2.fillRect(x, WATER_TOP, 12, 60);
+    /** A wavy line across the screen at height y, like the sketch's water line. */
+    private Path2D wave(int y, double amplitude, double phase) {
+        Path2D path = new Path2D.Double();
+        path.moveTo(-10, y);
+        for (int x = -10; x <= getWidth() + 10; x += 8) {
+            path.lineTo(x, y + Math.sin(x / 38.0 + animationTime * 1.6 + phase) * amplitude);
         }
+        return path;
     }
 
     private void drawSunOrMoon(Graphics2D g2, TimeOfDay time) {
+        g2.setStroke(new BasicStroke(OUTLINE));
         switch (time) {
             case DAY -> {
-                g2.setColor(new Color(255, 230, 90));
-                g2.fillOval(640, 60, 70, 70);
+                g2.setColor(new Color(255, 225, 80));
+                g2.fillOval(560, 70, 70, 70);
+                g2.setColor(Palette.INK);
+                g2.drawOval(560, 70, 70, 70);
             }
             case DAWN, DUSK -> {
                 g2.setColor(new Color(255, 150, 70));
-                g2.fillOval(600, WATER_TOP - 45, 90, 90);
+                g2.fillOval(560, WATER_TOP - 60, 100, 100);
             }
             case NIGHT -> {
                 g2.setColor(new Color(255, 255, 255, 180));
                 for (int i = 0; i < 40; i++) {
-                    g2.fillOval((i * 137) % getWidth(), (i * 71) % (WATER_TOP - 70) + TOP_BAR_HEIGHT, 2, 2);
+                    g2.fillOval((i * 137) % getWidth(), (i * 71) % (WATER_TOP - 60), 2, 2);
                 }
                 g2.setColor(new Color(240, 240, 220));
-                g2.fillOval(640, 60, 60, 60);
+                g2.fillOval(560, 70, 60, 60);
                 g2.setColor(Palette.skyColor(time));
-                g2.fillOval(658, 52, 56, 56);
+                g2.fillOval(578, 62, 56, 56);
             }
         }
     }
 
+    private void drawDock(Graphics2D g2) {
+        g2.setColor(new Color(150, 100, 60));
+        g2.fillRect(-10, DOCK_TOP, DOCK_RIGHT + 10, 24);
+        g2.setColor(new Color(120, 80, 45));
+        for (int x = 30; x < DOCK_RIGHT; x += 80) {
+            g2.fillRect(x, DOCK_TOP + 24, 16, WATER_TOP + 30 - DOCK_TOP);
+        }
+        g2.setColor(Palette.INK);
+        g2.setStroke(new BasicStroke(OUTLINE, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine(-10, DOCK_TOP, DOCK_RIGHT, DOCK_TOP);
+        g2.drawLine(-10, DOCK_TOP + 24, DOCK_RIGHT, DOCK_TOP + 24);
+        g2.drawLine(DOCK_RIGHT, DOCK_TOP, DOCK_RIGHT, DOCK_TOP + 24);
+        for (int x = 30; x < DOCK_RIGHT; x += 80) {
+            g2.drawRect(x, DOCK_TOP + 24, 16, WATER_TOP + 30 - DOCK_TOP);
+        }
+    }
+
     private void drawFisher(Graphics2D g2) {
-        int feetY = WATER_TOP - 20;
         BufferedImage image = window.getImages().get("player.png");
         if (image != null) {
-            g2.drawImage(image, 110, feetY - 130, 90, 130, null);
+            g2.drawImage(image, PLAYER_LEFT, DOCK_TOP - 175, 120, 180, null);
         } else {
-            int x = 150;
-            boolean night = window.getGameState().getClock().getTimeOfDay() == TimeOfDay.NIGHT;
-            g2.setColor(night ? new Color(215, 215, 225) : new Color(35, 35, 45));
-            g2.setStroke(new BasicStroke(5, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.drawLine(x, feetY, x + 10, feetY - 40);
-            g2.drawLine(x + 20, feetY, x + 10, feetY - 40);
-            g2.drawLine(x + 10, feetY - 40, x + 10, feetY - 85);
-            g2.drawLine(x + 10, feetY - 72, ROD_HAND.x, ROD_HAND.y);
-            g2.fillOval(x - 2, feetY - 112, 24, 24);
+            g2.setColor(new Color(245, 140, 40));
+            g2.setStroke(new BasicStroke(8, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            int x = PLAYER_LEFT + 48;
+            g2.drawLine(x, DOCK_TOP, x, DOCK_TOP - 55);
+            g2.drawLine(x, DOCK_TOP - 90, x, DOCK_TOP - 55);
+            g2.drawLine(x, DOCK_TOP - 80, ROD_HAND.x, ROD_HAND.y);
+            g2.drawOval(x - 20, DOCK_TOP - 140, 40, 40);
         }
         Point tip = rodTip();
-        g2.setColor(new Color(95, 60, 30));
-        g2.setStroke(new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setStroke(new BasicStroke(9, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(Palette.INK);
+        drawRod(g2, tip);
+        g2.setStroke(new BasicStroke(5, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(new Color(150, 150, 155));
+        drawRod(g2, tip);
+    }
+
+    private void drawRod(Graphics2D g2, Point tip) {
         if (session.getPhase() == FishingPhase.FIGHTING) {
-            g2.draw(new QuadCurve2D.Double(ROD_HAND.x, ROD_HAND.y, ROD_HAND.x + 60, ROD_HAND.y - 80, tip.x, tip.y));
+            g2.draw(new QuadCurve2D.Double(ROD_HAND.x, ROD_HAND.y, ROD_HAND.x + 70, ROD_HAND.y - 120, tip.x, tip.y));
         } else {
             g2.drawLine(ROD_HAND.x, ROD_HAND.y, tip.x, tip.y);
         }
@@ -326,61 +413,64 @@ public class FishingScreen extends GameScreen {
 
     private static int bobberX(CastZone zone) {
         return switch (zone) {
-            case SHALLOW -> 380;
-            case OPEN_WATER -> 560;
-            case DEEP -> 720;
+            case SHALLOW -> 480;
+            case OPEN_WATER -> 600;
+            case DEEP -> 740;
         };
     }
 
     private void drawCastMeter(Graphics2D g2) {
-        int x = 60;
-        int y = 90;
-        int width = 26;
+        int x = 40;
+        int y = 190;
+        int width = 30;
         int height = 200;
-        int deepTop = y;
         int openTop = y + (int) ((1 - CastZone.DEEP_MIN_POWER) * height);
         int shallowTop = y + (int) ((1 - CastZone.OPEN_WATER_MIN_POWER) * height);
         g2.setColor(new Color(255, 205, 60));
-        g2.fillRect(x, deepTop, width, openTop - deepTop);
+        g2.fillRect(x, y, width, openTop - y);
         g2.setColor(new Color(70, 150, 230));
         g2.fillRect(x, openTop, width, shallowTop - openTop);
-        g2.setColor(new Color(150, 150, 150));
+        g2.setColor(new Color(190, 190, 190));
         g2.fillRect(x, shallowTop, width, y + height - shallowTop);
-        g2.setColor(Color.WHITE);
-        g2.setStroke(new BasicStroke(2));
-        g2.drawRect(x, y, width, height);
+        g2.setColor(Palette.INK);
+        g2.setStroke(new BasicStroke(OUTLINE));
+        g2.drawRoundRect(x, y, width, height, 6, 6);
 
         int markerY = y + height - (int) (session.getCastMeter().getPower() * height);
-        g2.setStroke(new BasicStroke(4));
-        g2.drawLine(x - 6, markerY, x + width + 6, markerY);
-        g2.setFont(Palette.HEADING_FONT);
-        g2.drawString(session.getCastMeter().getZone().getDisplayName(), x + width + 14, markerY + 7);
+        g2.setStroke(new BasicStroke(5, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine(x - 8, markerY, x + width + 8, markerY);
+        drawOutlinedText(g2, session.getCastMeter().getZone().getDisplayName(), Palette.HEADING_FONT,
+                x + width + 14, markerY + 7, Color.WHITE);
     }
 
     private void drawLineAndBobber(Graphics2D g2) {
         FishingPhase phase = session.getPhase();
         boolean taut = phase == FishingPhase.FIGHTING;
         int bobberX = bobberX(session.getCastZone());
-        int bobberY = WATER_TOP + 14 + (int) (Math.sin(animationTime * 3) * 3);
+        int bobberY = WATER_TOP + 4 + (int) (Math.sin(animationTime * 3) * 3);
         if (session.isNibbling()) {
             bobberY += (int) (Math.sin(animationTime * 60) * 4);
         }
         if (phase == FishingPhase.BITE || taut) {
-            bobberY += 10;
+            bobberY += 12;
         }
 
         Point tip = rodTip();
-        g2.setColor(new Color(240, 240, 240, 210));
-        g2.setStroke(new BasicStroke(1.5f));
+        g2.setColor(new Color(30, 30, 30, 200));
+        g2.setStroke(new BasicStroke(2f));
         if (taut) {
-            g2.drawLine(tip.x, tip.y, bobberX, bobberY);
+            g2.drawLine(tip.x, tip.y, bobberX, bobberY - 32);
         } else {
-            g2.draw(new QuadCurve2D.Double(tip.x, tip.y, (tip.x + bobberX) / 2.0, bobberY + 30, bobberX, bobberY));
+            g2.draw(new QuadCurve2D.Double(tip.x, tip.y, (tip.x + bobberX) / 2.0, bobberY - 40,
+                    bobberX, bobberY - 32));
         }
-        g2.setColor(Color.WHITE);
-        g2.fillOval(bobberX - 8, bobberY - 8, 16, 16);
-        g2.setColor(new Color(220, 40, 40));
-        g2.fillArc(bobberX - 8, bobberY - 8, 16, 16, 0, 180);
+        BufferedImage bobber = window.getImages().get("ui/bobber.png");
+        if (bobber != null) {
+            g2.drawImage(bobber, bobberX - 22, bobberY - 34, 44, 58, null);
+        } else {
+            g2.setColor(new Color(220, 40, 40));
+            g2.fillOval(bobberX - 12, bobberY - 12, 24, 24);
+        }
 
         if (phase == FishingPhase.BITE) {
             drawBiteAlert(g2, bobberX, bobberY);
@@ -389,46 +479,155 @@ public class FishingScreen extends GameScreen {
 
     private void drawBiteAlert(Graphics2D g2, int bobberX, int bobberY) {
         Fish fish = session.getHookedFish();
-        int splash = 24 + fish.getRarity().ordinal() * 14;
-        g2.setColor(new Color(255, 255, 255, 150));
-        g2.setStroke(new BasicStroke(2));
-        g2.drawOval(bobberX - splash, bobberY - splash / 3, splash * 2, splash * 2 / 3);
+        int splash = 26 + fish.getRarity().ordinal() * 14;
+        g2.setColor(new Color(255, 255, 255, 170));
+        g2.setStroke(new BasicStroke(3));
+        g2.drawOval(bobberX - splash, bobberY + 4 - splash / 3, splash * 2, splash * 2 / 3);
 
-        g2.setColor(new Color(255, 230, 60));
-        g2.setFont(EXCLAIM_FONT);
-        g2.drawString("!", bobberX - 6, bobberY - 26);
+        drawOutlinedText(g2, "!", EXCLAIM_FONT, bobberX - 7, bobberY - 40, new Color(255, 220, 50));
 
         double share = session.getHookTimeLeft() / fish.getRarity().getHookWindowSeconds();
-        g2.setColor(new Color(0, 0, 0, 130));
-        g2.fillRoundRect(bobberX - 30, bobberY - 82, 60, 8, 8, 8);
-        g2.setColor(new Color(255, 220, 60));
-        g2.fillRoundRect(bobberX - 30, bobberY - 82, (int) (60 * share), 8, 8, 8);
+        g2.setColor(Palette.PAPER);
+        g2.fillRoundRect(bobberX - 34, bobberY - 104, 68, 12, 12, 12);
+        g2.setColor(new Color(255, 190, 40));
+        g2.fillRoundRect(bobberX - 34, bobberY - 104, (int) (68 * share), 12, 12, 12);
+        g2.setColor(Palette.INK);
+        g2.setStroke(new BasicStroke(3));
+        g2.drawRoundRect(bobberX - 34, bobberY - 104, 68, 12, 12, 12);
+    }
+
+    // ---------------------------------------------------------------- HUD
+
+    private void drawPaperBox(Graphics2D g2, Rectangle box, int corner) {
+        g2.setColor(new Color(0, 0, 0, 50));
+        g2.fillRoundRect(box.x + 4, box.y + 5, box.width, box.height, corner, corner);
+        g2.setColor(Palette.PAPER);
+        g2.fillRoundRect(box.x, box.y, box.width, box.height, corner, corner);
+        g2.setColor(Palette.INK);
+        g2.setStroke(new BasicStroke(OUTLINE, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawRoundRect(box.x, box.y, box.width, box.height, corner, corner);
+    }
+
+    private void drawBaitPanel(Graphics2D g2) {
+        boolean locked = !isIdle();
+        drawPaperBox(g2, BAIT_PANEL, 18);
+        Bait equipped = window.getGameState().getPlayer().getEquippedBait();
+        for (int i = 0; i < SLOT_BAITS.size(); i++) {
+            Bait bait = SLOT_BAITS.get(i);
+            Rectangle slot = slotBounds(i);
+            boolean owned = bait.isUnlimited() || countOf(bait) > 0;
+            boolean selected = bait.equals(equipped);
+
+            g2.setColor(selected ? new Color(255, 240, 180) : Color.WHITE);
+            g2.fillOval(slot.x, slot.y, slot.width, slot.height);
+            BufferedImage icon = window.getImages().get(SLOT_ICONS[i]);
+            if (icon != null) {
+                Graphics2D iconGraphics = (Graphics2D) g2.create();
+                if (!owned) {
+                    iconGraphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));
+                }
+                iconGraphics.drawImage(icon, slot.x + 6, slot.y + 6, slot.width - 12, slot.height - 12, null);
+                iconGraphics.dispose();
+            }
+            g2.setColor(selected ? Palette.SELECTED : Palette.INK);
+            g2.setStroke(new BasicStroke(selected ? 6 : OUTLINE));
+            g2.drawOval(slot.x, slot.y, slot.width, slot.height);
+            if (selected) {
+                g2.setColor(Palette.INK);
+                g2.setStroke(new BasicStroke(2));
+                g2.drawOval(slot.x - 3, slot.y - 3, slot.width + 6, slot.height + 6);
+            }
+
+            String count = bait.isUnlimited() ? "∞" : "x" + countOf(bait);
+            drawBadge(g2, count, slot.x + slot.width - 6, slot.y + slot.height - 6);
+        }
+        drawIconButton(g2, "ui/plus.png", PLUS_BUTTON);
+
+        if (locked) {
+            g2.setColor(new Color(40, 40, 50, 120));
+            g2.fillRoundRect(BAIT_PANEL.x, BAIT_PANEL.y, BAIT_PANEL.width, BAIT_PANEL.height, 18, 18);
+            drawOutlinedText(g2, "Locked while fishing", Palette.SMALL_FONT.deriveFont(Font.BOLD, 14f),
+                    BAIT_PANEL.x + 64, BAIT_PANEL.y + BAIT_PANEL.height - 8, Color.WHITE);
+        }
+    }
+
+    private void drawBadge(Graphics2D g2, String text, int centerX, int centerY) {
+        g2.setFont(COUNT_FONT);
+        int width = Math.max(22, g2.getFontMetrics().stringWidth(text) + 10);
+        g2.setColor(Palette.INK);
+        g2.fillRoundRect(centerX - width / 2, centerY - 10, width, 20, 20, 20);
+        g2.setColor(Color.WHITE);
+        drawCentered(g2, text, centerX, centerY + 5);
+    }
+
+    private void drawIconButton(Graphics2D g2, String imagePath, Rectangle bounds) {
+        BufferedImage icon = window.getImages().get(imagePath);
+        if (icon != null) {
+            g2.drawImage(icon, bounds.x, bounds.y, bounds.width, bounds.height, null);
+        } else {
+            g2.setColor(Palette.INK);
+            g2.drawRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        }
+    }
+
+    private void drawPointsBox(Graphics2D g2, TimeOfDay time) {
+        drawPaperBox(g2, POINTS_BOX, 14);
+        drawIconButton(g2, "ui/coin.png", new Rectangle(POINTS_BOX.x + 12, POINTS_BOX.y + 10, 44, 44));
+        g2.setColor(Palette.INK);
+        g2.setFont(Palette.COUNTER_FONT);
+        String points = String.format("%03d", window.getGameState().getPlayer().getPoints());
+        g2.drawString(points, POINTS_BOX.x + 68, POINTS_BOX.y + 45);
+        g2.setFont(Palette.SMALL_FONT.deriveFont(Font.BOLD, 15f));
+        String timeName = time.getDisplayName();
+        g2.drawString(timeName, POINTS_BOX.x + POINTS_BOX.width - 14 - g2.getFontMetrics().stringWidth(timeName),
+                POINTS_BOX.y + 40);
+    }
+
+    private void drawBook(Graphics2D g2) {
+        double bounce = Math.sin(animationTime * 2.5) * 2;
+        Rectangle box = new Rectangle(BOOK_BUTTON.x, (int) (BOOK_BUTTON.y + bounce), BOOK_BUTTON.width,
+                BOOK_BUTTON.height);
+        drawIconButton(g2, "ui/book.png", box);
+        GameState state = window.getGameState();
+        String caught = state.getCollection().getSpeciesCaught() + "/" + state.getCatalog().getCollectibleCount();
+        drawBadge(g2, caught, BOOK_BUTTON.x + BOOK_BUTTON.width - 8, BOOK_BUTTON.y + 12);
+    }
+
+    private void drawTimer(Graphics2D g2) {
+        drawIconButton(g2, "ui/hourglass.png", new Rectangle(TIMER_AREA.x, TIMER_AREA.y, 52, 52));
+        String text = String.format("%05.2fs", Math.min(99.99, session.getLineTime()));
+        drawOutlinedText(g2, text, Palette.COUNTER_FONT, TIMER_AREA.x + 54, TIMER_AREA.y + 42, Color.WHITE);
     }
 
     private void drawMinigame(Graphics2D g2) {
         LineBalanceMinigame minigame = session.getMinigame();
-        g2.setColor(Palette.PANEL);
-        g2.fillRoundRect(TRACK_X - 22, TRACK_Y - 44, 124, TRACK_HEIGHT + 64, 20, 20);
-        g2.setColor(Palette.TEXT);
-        g2.setFont(Palette.HEADING_FONT);
-        g2.drawString("Reel!", TRACK_X - 2, TRACK_Y - 16);
 
-        g2.setColor(new Color(25, 55, 95));
-        g2.fillRoundRect(TRACK_X, TRACK_Y, TRACK_WIDTH, TRACK_HEIGHT, 12, 12);
+        g2.setColor(Palette.INK);
+        g2.fillRoundRect(TRACK_X, TRACK_Y, TRACK_WIDTH, TRACK_HEIGHT, 18, 18);
+        g2.setColor(new Color(255, 255, 255, 60));
+        g2.setStroke(new BasicStroke(2));
+        g2.drawRoundRect(TRACK_X + 3, TRACK_Y + 3, TRACK_WIDTH - 6, TRACK_HEIGHT - 6, 14, 14);
 
         int barTop = toTrackY(minigame.getBarPosition() + minigame.getBarSize() / 2);
         int barHeight = (int) (minigame.getBarSize() * TRACK_HEIGHT);
-        g2.setColor(minigame.isFishInBar() ? Palette.BAR_ON_FISH : Palette.BAR_OFF_FISH);
-        g2.fillRoundRect(TRACK_X + 3, barTop, TRACK_WIDTH - 6, barHeight, 10, 10);
+        Color zone = minigame.isFishInBar() ? Palette.ZONE : new Color(245, 165, 50);
+        g2.setColor(zone);
+        g2.fillRoundRect(TRACK_X + 6, barTop, TRACK_WIDTH - 12, barHeight, 10, 10);
+        g2.setColor(zone.darker());
+        g2.setStroke(new BasicStroke(3));
+        g2.drawRoundRect(TRACK_X + 6, barTop, TRACK_WIDTH - 12, barHeight, 10, 10);
 
         FishArt.draw(g2, window.getImages(), minigame.getFish(), TRACK_X + TRACK_WIDTH / 2,
-                toTrackY(minigame.getFishPosition()), 40, 22, false);
+                toTrackY(minigame.getFishPosition()), 80, 40, false);
 
-        g2.setColor(new Color(0, 0, 0, 130));
-        g2.fillRoundRect(METER_X, TRACK_Y, METER_WIDTH, TRACK_HEIGHT, 8, 8);
+        g2.setColor(Palette.PAPER);
+        g2.fillRoundRect(METER_X, TRACK_Y, METER_WIDTH, TRACK_HEIGHT, 10, 10);
         int fill = (int) (minigame.getProgress() * TRACK_HEIGHT);
-        g2.setColor(minigame.isFishInBar() ? new Color(90, 220, 120) : new Color(240, 120, 60));
-        g2.fillRoundRect(METER_X, TRACK_Y + TRACK_HEIGHT - fill, METER_WIDTH, fill, 8, 8);
+        g2.setColor(minigame.isFishInBar() ? new Color(90, 210, 110) : new Color(240, 120, 60));
+        g2.fillRoundRect(METER_X, TRACK_Y + TRACK_HEIGHT - fill, METER_WIDTH, fill, 10, 10);
+        g2.setColor(Palette.INK);
+        g2.setStroke(new BasicStroke(3));
+        g2.drawRoundRect(METER_X, TRACK_Y, METER_WIDTH, TRACK_HEIGHT, 10, 10);
     }
 
     private static int toTrackY(double position) {
@@ -440,56 +639,74 @@ public class FishingScreen extends GameScreen {
         if (reward == null) {
             return;
         }
-        int width = 440;
-        int height = 260;
-        int x = (getWidth() - width) / 2;
-        int y = 140;
-        int centerX = x + width / 2;
+        Rectangle card = new Rectangle((getWidth() - 440) / 2, 150, 440, 270);
+        int centerX = card.x + card.width / 2;
         Color rarityColor = Palette.rarityColor(reward.fish().getRarity());
 
-        g2.setColor(Palette.PANEL);
-        g2.fillRoundRect(x, y, width, height, 24, 24);
+        drawPaperBox(g2, card, 26);
         g2.setColor(rarityColor);
+        g2.fillRoundRect(card.x + 12, card.y + 12, card.width - 24, 126, 18, 18);
+        g2.setColor(Palette.INK);
         g2.setStroke(new BasicStroke(3));
-        g2.drawRoundRect(x, y, width, height, 24, 24);
+        g2.drawRoundRect(card.x + 12, card.y + 12, card.width - 24, 126, 18, 18);
 
-        FishArt.draw(g2, window.getImages(), reward.fish(), centerX, y + 75, 130, 70, false);
-        g2.setColor(Palette.TEXT);
+        FishArt.draw(g2, window.getImages(), reward.fish(), centerX, card.y + 75, 200, 100, false);
+        g2.setColor(Palette.INK);
         g2.setFont(Palette.TITLE_FONT.deriveFont(30f));
-        drawCentered(g2, reward.fish().getName(), centerX, y + 160);
-        g2.setColor(rarityColor);
+        drawCentered(g2, reward.fish().getName(), centerX, card.y + 176);
         g2.setFont(Palette.HEADING_FONT);
-        drawCentered(g2, reward.fish().getRarity().getDisplayName(), centerX, y + 188);
-        g2.setColor(Palette.TEXT);
+        drawCentered(g2, reward.fish().getRarity().getDisplayName(), centerX, card.y + 202);
         g2.setFont(Palette.BODY_FONT);
         String result = reward.points() > 0 ? "+" + reward.points() + " points" : reward.message();
-        drawCentered(g2, result, centerX, y + 216);
+        drawCentered(g2, result, centerX, card.y + 228);
         g2.setFont(Palette.SMALL_FONT);
-        drawCentered(g2, "Press SPACE to continue", centerX, y + 244);
+        drawCentered(g2, "Press SPACE to continue", centerX, card.y + 254);
 
         if (reward.newSpecies()) {
             g2.setColor(new Color(255, 80, 80));
-            g2.fillRoundRect(x + width - 84, y + 14, 70, 28, 14, 14);
+            g2.fillRoundRect(card.x + card.width - 90, card.y - 14, 76, 32, 16, 16);
+            g2.setColor(Palette.INK);
+            g2.drawRoundRect(card.x + card.width - 90, card.y - 14, 76, 32, 16, 16);
             g2.setColor(Color.WHITE);
             g2.setFont(Palette.HEADING_FONT);
-            drawCentered(g2, "NEW!", x + width - 49, y + 35);
+            drawCentered(g2, "NEW!", card.x + card.width - 52, card.y + 9);
         }
     }
 
     private void drawMessage(Graphics2D g2) {
-        String text = session.getMessage();
+        String text = hint.isEmpty() || !isIdle() ? session.getMessage() : hint;
         if (session.getPhase() == FishingPhase.LOST) {
             text += "  Press SPACE to cast again.";
         }
-        g2.setFont(Palette.BODY_FONT);
-        FontMetrics metrics = g2.getFontMetrics();
-        int width = metrics.stringWidth(text) + 40;
-        int x = (getWidth() - width) / 2;
-        int y = getHeight() - 60;
-        g2.setColor(Palette.PANEL);
-        g2.fillRoundRect(x, y, width, 36, 18, 18);
-        g2.setColor(Palette.TEXT);
-        g2.drawString(text, x + 20, y + 24);
+        if (!isIdle()) {
+            hint = "";
+        }
+        Font font = Palette.BODY_FONT.deriveFont(Font.BOLD);
+        FontMetrics metrics = g2.getFontMetrics(font);
+        int maxWidth = TIMER_AREA.x - BOOK_BUTTON.x - BOOK_BUTTON.width - 40;
+        while (metrics.stringWidth(text) + 32 > maxWidth && font.getSize() > 11) {
+            font = font.deriveFont(font.getSize2D() - 1);
+            metrics = g2.getFontMetrics(font);
+        }
+        int width = metrics.stringWidth(text) + 32;
+        int centerX = (BOOK_BUTTON.x + BOOK_BUTTON.width + TIMER_AREA.x) / 2;
+        Rectangle bubble = new Rectangle(centerX - width / 2, getHeight() - 58, width, 38);
+        drawPaperBox(g2, bubble, 20);
+        g2.setColor(Palette.INK);
+        g2.setFont(font);
+        g2.drawString(text, bubble.x + 16, bubble.y + 25);
+    }
+
+    private static void drawOutlinedText(Graphics2D g2, String text, Font font, int x, int y, Color fill) {
+        g2.setFont(font);
+        g2.setColor(Palette.INK);
+        for (int dx = -2; dx <= 2; dx += 2) {
+            for (int dy = -2; dy <= 2; dy += 2) {
+                g2.drawString(text, x + dx, y + dy);
+            }
+        }
+        g2.setColor(fill);
+        g2.drawString(text, x, y);
     }
 
     private static void drawCentered(Graphics2D g2, String text, int centerX, int baselineY) {
@@ -499,20 +716,22 @@ public class FishingScreen extends GameScreen {
 
     // ---------------------------------------------------------------- helpers
 
-    /** Shows each bait in the drop-down with how many are left. */
-    private final class BaitRenderer extends DefaultListCellRenderer {
+    /** Handles clicks on the bait slots, the + button, the book and the home button. */
+    private final class MouseHandler extends MouseAdapter {
         @Override
-        public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                      boolean isSelected, boolean cellHasFocus) {
-            super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-            if (value instanceof Bait bait) {
-                setText(describeBait(bait));
-            }
-            return this;
+        public void mousePressed(MouseEvent event) {
+            onClick(event.getPoint());
+            requestFocusInWindow();
+        }
+
+        @Override
+        public void mouseMoved(MouseEvent event) {
+            setCursor(Cursor.getPredefinedCursor(isClickable(event.getPoint())
+                    ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
         }
     }
 
-    /** Plays a sound for each fishing event, and updates the bait list when bait is used or found. */
+    /** Plays a sound for each fishing event. */
     private final class SoundEffects implements FishingEventListener {
         @Override
         public void onCast(CastZone zone) {
@@ -527,7 +746,6 @@ public class FishingScreen extends GameScreen {
         @Override
         public void onBite(Fish fish) {
             window.getSounds().play("splash");
-            refreshBaitBox();
         }
 
         @Override
@@ -538,7 +756,6 @@ public class FishingScreen extends GameScreen {
         @Override
         public void onCaught(CatchReward reward) {
             window.getSounds().play("catch");
-            refreshBaitBox();
         }
 
         @Override
