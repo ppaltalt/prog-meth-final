@@ -101,8 +101,8 @@ public class FishingScreen extends GameScreen {
     private static final List<Bait> SLOT_BAITS = List.of(
             new NormalBait(), new BlueBait(), new WormBait(), new MegaBait(), new GoldWormBait());
     private static final String[] SLOT_ICONS = {
-        "ui/bait_normal.png", "ui/bait_rare.png", "ui/bait_normal.png",
-        "ui/bait_super.png", "ui/bait_super.png"
+        "ui/bait_normal.png", "ui/bait_rare.png", "fish/15.png",
+        "ui/bait_super.png", "fish/22.png"
     };
 
     private final FishingSession session;
