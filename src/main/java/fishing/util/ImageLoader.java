@@ -18,7 +18,7 @@ public class ImageLoader {
     private final Map<String, BufferedImage> cache = new HashMap<>();
 
     /**
-     * @param path the file's path inside resources/images, such as "fish/carp.png"
+     * @param path the file's path inside resources/images, such as "Fish/carp.png"
      * @return the picture, or null if the file is missing
      */
     public BufferedImage get(String path) {

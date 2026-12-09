@@ -1,6 +1,5 @@
 package fishing.logic;
 
-import fishing.model.CastZone;
 import fishing.model.CatchReward;
 import fishing.model.fish.Fish;
 
@@ -11,12 +10,8 @@ import fishing.model.fish.Fish;
  */
 public interface FishingEventListener {
 
-    /**
-     * The bobber was cast.
-     *
-     * @param zone where it landed
-     */
-    default void onCast(CastZone zone) {
+    /** The bobber was cast. */
+    default void onCast() {
     }
 
     /** A fake nibble twitched the bobber. */

@@ -1,6 +1,5 @@
 package fishing.logic;
 
-import fishing.model.CastZone;
 import fishing.model.CatchReward;
 import fishing.model.TimeOfDay;
 import fishing.model.bait.Bait;
@@ -15,15 +14,22 @@ import java.util.Random;
 /**
  * Runs one cast from start to finish: charge, cast, wait, bite, hook, fight, result.
  * <p>
- * The screen only has to call {@link #pressSpace()}, {@link #releaseSpace()} and
- * {@link #update(double)} every frame, then draw what the getters report. There is no drawing
- * code here, so the whole flow can be unit tested.
+ * The screen only has to call {@link #pressMouse()}, {@link #releaseMouse()},
+ * {@link #pressSpace()} and {@link #update(double)} every frame, then draw what the getters
+ * report. There is no drawing code here, so the whole flow can be unit tested.
+ * <p>
+ * The left mouse button is the fishing control: hold it to charge the cast, click during a
+ * bite to hook the fish, and hold it during the fight to raise the catch zone. SPACE shocks the
+ * fish during the fight.
+ * <p>
+ * The cast meter has a cast-bonus window. Hitting it doubles the next fish that is caught.
+ * The window is used up by one cast attempt and only comes back after a successful catch.
  */
 public class FishingSession {
 
-    /** Shortest wait for a real bite, before the cast zone's change. */
+    /** Shortest wait for a real bite. */
     public static final double MIN_WAIT_SECONDS = 3.0;
-    /** Longest wait for a real bite, before the cast zone's change. */
+    /** Longest wait for a real bite. */
     public static final double MAX_WAIT_SECONDS = 10.0;
     /** Most fake nibbles before a real bite. */
     public static final int MAX_FAKE_NIBBLES = 2;
@@ -36,8 +42,9 @@ public class FishingSession {
     private final List<Double> nibbleTimes = new ArrayList<>();
 
     private FishingPhase phase = FishingPhase.READY;
-    private boolean spaceHeld;
-    private CastZone castZone = CastZone.OPEN_WATER;
+    private boolean mouseHeld;
+    private boolean castBonusWindowOpen = true;
+    private boolean castBonusEarned;
     private double waitElapsed;
     private double lineTime;
     private double biteTime;
@@ -46,7 +53,8 @@ public class FishingSession {
     private double hookTimeLeft;
     private LineBalanceMinigame minigame;
     private CatchReward lastReward;
-    private String message = "Hold SPACE to cast.";
+    private boolean lastCatchDoubled;
+    private String message = "Hold left click to cast.";
 
     /**
      * @param state the game's state: player, collection, catch picker, clock and randomness
@@ -62,29 +70,45 @@ public class FishingSession {
         listeners.add(listener);
     }
 
-    /** Call when SPACE goes down. Repeated calls while it is held are ignored. */
-    public void pressSpace() {
-        if (spaceHeld) {
+    /**
+     * Call when the left mouse button goes down. This starts charging, reels in an empty line,
+     * hooks a biting fish, dismisses a lost cast, or raises the catch zone during a fight.
+     * Repeated calls while it is held are ignored.
+     */
+    public void pressMouse() {
+        if (mouseHeld) {
             return;
         }
-        spaceHeld = true;
+        mouseHeld = true;
         switch (phase) {
             case READY -> startCharging();
             case WAITING -> reelInEmpty();
             case BITE -> hookFish();
-            case CAUGHT, LOST -> reset();
+            case LOST -> reset();
             default -> {
-                // CHARGING and FIGHTING read spaceHeld in update()
+                // CHARGING and FIGHTING read mouseHeld in update(); CAUGHT is dismissed by the button.
             }
         }
     }
 
-    /** Call when SPACE goes up. */
-    public void releaseSpace() {
-        spaceHeld = false;
+    /** Call when the left mouse button goes up. This releases the cast or lets the zone sink. */
+    public void releaseMouse() {
+        mouseHeld = false;
         if (phase == FishingPhase.CHARGING) {
             cast();
         }
+    }
+
+    /** Call when SPACE goes down. During a fight this shocks the fish. */
+    public void pressSpace() {
+        if (phase == FishingPhase.FIGHTING) {
+            shockFish();
+        }
+    }
+
+    /** Call when SPACE goes up. Nothing else uses it during fishing. */
+    public void releaseSpace() {
+        // Only pressSpace does something; kept so the screen can forward both key events.
     }
 
     /**
@@ -107,6 +131,13 @@ public class FishingSession {
         }
     }
 
+    /** Dismisses the catch card and goes back to READY. */
+    public void confirmCatch() {
+        if (phase == FishingPhase.CAUGHT) {
+            reset();
+        }
+    }
+
     /** Goes back to READY, for example when leaving the fishing screen. */
     public void reset() {
         phase = FishingPhase.READY;
@@ -114,20 +145,30 @@ public class FishingSession {
         minigame = null;
         nibbleTimeLeft = 0;
         lineTime = 0;
-        message = "Hold SPACE to cast.";
+        lastReward = null;
+        lastCatchDoubled = false;
+        mouseHeld = false;
+        message = "Hold left click to cast.";
     }
 
     private void startCharging() {
         castMeter.reset();
         phase = FishingPhase.CHARGING;
-        message = "Release SPACE to cast!";
+        message = castBonusWindowOpen
+                ? "Release in the gold window for a bonus!"
+                : "Release the mouse to cast!";
     }
 
     private void cast() {
         Random random = state.getRandom();
-        castZone = castMeter.getZone();
+        boolean bonusHit = castBonusWindowOpen && castMeter.isInBonusWindow();
+        if (bonusHit) {
+            castBonusEarned = true;
+        }
+        castBonusWindowOpen = false;
+
         double wait = MIN_WAIT_SECONDS + random.nextDouble() * (MAX_WAIT_SECONDS - MIN_WAIT_SECONDS);
-        biteTime = wait * castZone.getWaitMultiplier();
+        biteTime = wait;
         waitElapsed = 0;
         lineTime = 0;
         nibbleTimeLeft = 0;
@@ -138,15 +179,17 @@ public class FishingSession {
         }
         Collections.sort(nibbleTimes);
         phase = FishingPhase.WAITING;
-        message = castZone.getDisplayName() + " cast. Wait for a bite...";
+        message = bonusHit
+                ? "Perfect cast! The next catch is doubled."
+                : "Cast! Wait for a bite...";
         for (FishingEventListener listener : listeners) {
-            listener.onCast(castZone);
+            listener.onCast();
         }
     }
 
     private void reelInEmpty() {
         reset();
-        message = "Too early! Nothing was biting. Hold SPACE to cast again.";
+        message = "Too early! Nothing was biting. Hold left click to cast again.";
     }
 
     private void updateWaiting(double dt) {
@@ -169,7 +212,7 @@ public class FishingSession {
     private void startBite() {
         TimeOfDay time = state.getClock().getTimeOfDay();
         Bait bait = state.getPlayer().getEquippedBait();
-        Fish fish = state.getCatchPicker().pickFish(bait, castZone, time);
+        Fish fish = state.getCatchPicker().pickFish(bait, time);
         if (fish == null) {
             reset();
             message = "Nothing bites " + bait.getName() + " at this time. Try another bait.";
@@ -180,7 +223,7 @@ public class FishingSession {
         hookTimeLeft = fish.getRarity().getHookWindowSeconds();
         nibbleTimeLeft = 0;
         phase = FishingPhase.BITE;
-        message = "A bite! Press SPACE!";
+        message = "A bite! Click!";
         for (FishingEventListener listener : listeners) {
             listener.onBite(fish);
         }
@@ -197,16 +240,34 @@ public class FishingSession {
     private void hookFish() {
         minigame = new LineBalanceMinigame(hookedFish, hookedFish.createBehaviors(state.getRandom()));
         phase = FishingPhase.FIGHTING;
-        message = "Hold SPACE to raise the line bar. Keep the fish inside it!";
+        message = "Hold left click to raise the zone. SPACE shocks the fish!";
         for (FishingEventListener listener : listeners) {
             listener.onHooked(hookedFish);
         }
     }
 
+    private void shockFish() {
+        if (minigame == null) {
+            return;
+        }
+        boolean useful = minigame.isFishInBar();
+        if (minigame.shock()) {
+            message = useful
+                    ? "Shock! The catch meter jumps up."
+                    : "The shock was wasted: the fish was outside the catch zone.";
+        } else if (minigame.getShockCooldown() > 0) {
+            message = "The shock is still recharging.";
+        }
+    }
+
     private void updateFight(double dt) {
-        MinigameResult result = minigame.update(dt, spaceHeld);
+        MinigameResult result = minigame.update(dt, mouseHeld);
         if (result == MinigameResult.CAUGHT) {
-            lastReward = hookedFish.onCaught(state.getPlayer(), state.getCollection(), state.getRandom());
+            lastCatchDoubled = castBonusEarned;
+            lastReward = hookedFish.onCaught(state.getPlayer(), state.getCollection(),
+                    state.getRandom(), castBonusEarned);
+            castBonusEarned = false;
+            castBonusWindowOpen = true;
             phase = FishingPhase.CAUGHT;
             message = lastReward.message();
             for (FishingEventListener listener : listeners) {
@@ -243,19 +304,24 @@ public class FishingSession {
         return message;
     }
 
-    /** @return true while SPACE is held */
-    public boolean isSpaceHeld() {
-        return spaceHeld;
+    /** @return true while the left mouse button is held */
+    public boolean isMouseHeld() {
+        return mouseHeld;
+    }
+
+    /** @return true if the cast-bonus window is still available this round */
+    public boolean isCastBonusWindowOpen() {
+        return castBonusWindowOpen;
+    }
+
+    /** @return true if the next catch will be doubled */
+    public boolean hasCastBonus() {
+        return castBonusEarned;
     }
 
     /** @return the power meter */
     public CastMeter getCastMeter() {
         return castMeter;
-    }
-
-    /** @return where the last cast landed */
-    public CastZone getCastZone() {
-        return castZone;
     }
 
     /** @return true while a fake nibble is twitching the bobber */
@@ -268,7 +334,7 @@ public class FishingSession {
         return hookedFish;
     }
 
-    /** @return seconds left to press SPACE during a bite */
+    /** @return seconds left to click during a bite */
     public double getHookTimeLeft() {
         return hookTimeLeft;
     }
@@ -281,5 +347,10 @@ public class FishingSession {
     /** @return what the last landed fish gave, or null if none yet */
     public CatchReward getLastReward() {
         return lastReward;
+    }
+
+    /** @return true if the last landed fish had the cast bonus applied to it */
+    public boolean wasLastCatchDoubled() {
+        return lastCatchDoubled;
     }
 }

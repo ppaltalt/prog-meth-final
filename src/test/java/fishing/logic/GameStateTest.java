@@ -40,8 +40,8 @@ class GameStateTest {
         FixedGameClock clock = new FixedGameClock(TimeOfDay.NIGHT);
         state.setClock(clock);
         assertEquals(TimeOfDay.NIGHT, state.getClock().getTimeOfDay());
-        clock.setTimeOfDay(TimeOfDay.DAWN);
-        assertEquals(TimeOfDay.DAWN, state.getClock().getTimeOfDay());
+        clock.setTimeOfDay(TimeOfDay.AFTERNOON);
+        assertEquals(TimeOfDay.AFTERNOON, state.getClock().getTimeOfDay());
     }
 
     @Test
@@ -53,11 +53,30 @@ class GameStateTest {
     }
 
     @Test
-    void defaultCatalogLeavesSpecialCatchesOutOfTheCollection() {
+    void defaultCatalogHasThirtyCollectibleFish() {
         FishCatalog catalog = FishCatalog.createDefault();
-        assertEquals(catalog.getAllFish().size() - 1, catalog.getCollectibleCount());
+        assertEquals(30, catalog.getCollectibleCount());
+        assertEquals(30, catalog.getAllFish().size());
         List<String> names = catalog.getAllFish().stream().map(Fish::getName).toList();
         assertEquals(names.size(), names.stream().collect(Collectors.toSet()).size(), "fish names must be unique");
+    }
+
+    @Test
+    void everyPeriodHasFishAndRaritiesMatchTheDesign() {
+        FishCatalog catalog = FishCatalog.createDefault();
+        // Day: Common/Rare/SR
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.DAY) && f.getRarity() == fishing.model.Rarity.COMMON));
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.DAY) && f.getRarity() == fishing.model.Rarity.RARE));
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.DAY) && f.getRarity() == fishing.model.Rarity.SUPER_RARE));
+        // Afternoon: Common/Rare/SR
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.AFTERNOON) && f.getRarity() == fishing.model.Rarity.COMMON));
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.AFTERNOON) && f.getRarity() == fishing.model.Rarity.RARE));
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.AFTERNOON) && f.getRarity() == fishing.model.Rarity.SUPER_RARE));
+        // Night: Common/Rare/SR/SSR
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.NIGHT) && f.getRarity() == fishing.model.Rarity.COMMON));
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.NIGHT) && f.getRarity() == fishing.model.Rarity.RARE));
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.NIGHT) && f.getRarity() == fishing.model.Rarity.SUPER_RARE));
+        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.NIGHT) && f.getRarity() == fishing.model.Rarity.SSR));
     }
 
     @Test

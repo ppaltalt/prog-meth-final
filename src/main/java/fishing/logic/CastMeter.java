@@ -1,15 +1,21 @@
 package fishing.logic;
 
-import fishing.model.CastZone;
-
 /**
- * The power meter shown while SPACE is held. The power sweeps from 0.0 up to 1.0 and back down,
- * over and over, until the player lets go.
+ * The power meter shown while the player holds the left mouse button. The power sweeps from
+ * 0.0 up to 1.0 and back down, over and over, until the button is released.
+ * <p>
+ * Near the top of the sweep there is a cast-bonus window. Releasing inside it doubles the
+ * reward of the next fish that is caught.
  */
 public class CastMeter {
 
     /** Seconds for one full sweep, 0.0 up to 1.0 and back to 0.0. */
     public static final double SWEEP_SECONDS = 1.2;
+
+    /** Lowest power inside the cast-bonus window. */
+    public static final double BONUS_WINDOW_START = 0.60;
+    /** Highest power inside the cast-bonus window. */
+    public static final double BONUS_WINDOW_END = 0.95;
 
     private double power;
     private boolean rising = true;
@@ -59,8 +65,8 @@ public class CastMeter {
         return power;
     }
 
-    /** @return the zone a cast would reach right now */
-    public CastZone getZone() {
-        return CastZone.fromPower(power);
+    /** @return true if the meter is inside the cast-bonus window */
+    public boolean isInBonusWindow() {
+        return power >= BONUS_WINDOW_START && power <= BONUS_WINDOW_END;
     }
 }

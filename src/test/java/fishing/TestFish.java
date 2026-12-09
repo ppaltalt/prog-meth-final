@@ -20,7 +20,7 @@ public final class TestFish extends Fish {
     }
 
     public TestFish(String name, Rarity rarity, List<FishBehavior> behaviors, TimeOfDay... activeTimes) {
-        super(name, rarity, "test.png", activeTimes);
+        super(name, rarity, "test.png", "A test fish.", activeTimes);
         this.behaviors = behaviors;
     }
 

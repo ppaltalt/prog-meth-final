@@ -24,7 +24,7 @@ import javax.swing.JPanel;
 public class MenuScreen extends GameScreen {
 
     private static final String[] CLOCK_OPTIONS = {
-        "Real clock", "Demo: Dawn", "Demo: Day", "Demo: Dusk", "Demo: Night"
+        "Real clock", "Demo: Day", "Demo: Afternoon", "Demo: Night"
     };
 
     private final JLabel statsLabel;

@@ -21,21 +21,28 @@ import java.util.Set;
  */
 public abstract class Fish {
 
+    /** Share added to a catch's points for every unique species already discovered. */
+    public static final double DISCOVERY_BONUS_PER_FISH = 0.08;
+
     private final String name;
     private final Rarity rarity;
     private final String imageFile;
+    private final String description;
     private final Set<TimeOfDay> activeTimes;
 
     /**
      * @param name the name shown to the player
      * @param rarity how rare the fish is
-     * @param imageFile its picture's file name in resources/images/fish, such as "carp.png"
+     * @param imageFile its picture's file name in resources/images/Fish, such as "carp.png"
+     * @param description the short flavour text shown on the catch card and in the collection
      * @param activeTimes when it can bite; pass none for "all day"
      */
-    protected Fish(String name, Rarity rarity, String imageFile, TimeOfDay... activeTimes) {
+    protected Fish(String name, Rarity rarity, String imageFile, String description,
+                   TimeOfDay... activeTimes) {
         this.name = Objects.requireNonNull(name);
         this.rarity = Objects.requireNonNull(rarity);
         this.imageFile = imageFile;
+        this.description = Objects.requireNonNull(description);
         if (activeTimes.length == 0) {
             this.activeTimes = EnumSet.allOf(TimeOfDay.class);
         } else {
@@ -53,9 +60,14 @@ public abstract class Fish {
         return rarity;
     }
 
-    /** @return its picture's file name in resources/images/fish */
+    /** @return its picture's file name in resources/images/Fish */
     public String getImageFile() {
         return imageFile;
+    }
+
+    /** @return the flavour text shown on the catch card and in the collection */
+    public String getDescription() {
+        return description;
     }
 
     /** @return when it can bite; read-only */
@@ -87,12 +99,25 @@ public abstract class Fish {
     }
 
     /**
-     * @param random source of randomness
-     * @return points this catch is worth, within its rarity's range
+     * The points this fish is worth before the discovery bonus. Most fish use their rarity's
+     * base points; a special fish can override this.
+     *
+     * @return the base points
      */
-    public int rollPoints(Random random) {
-        int range = rarity.getMaxPoints() - rarity.getMinPoints();
-        return rarity.getMinPoints() + random.nextInt(range + 1);
+    public int getBasePoints() {
+        return rarity.getBasePoints();
+    }
+
+    /**
+     * Applies the discovery bonus and, if earned, the cast bonus.
+     *
+     * @param discoveredFish how many unique species the player had already discovered
+     * @param castBonus true if the cast bonus doubles this catch
+     * @return the points to award
+     */
+    public int pointsFor(int discoveredFish, boolean castBonus) {
+        int points = (int) Math.floor(getBasePoints() * (1 + discoveredFish * DISCOVERY_BONUS_PER_FISH));
+        return castBonus ? points * 2 : points;
     }
 
     /**
@@ -105,7 +130,20 @@ public abstract class Fish {
      * @return what the player got, for the catch card
      */
     public CatchReward onCaught(Player player, FishCollection collection, Random random) {
-        int points = rollPoints(random);
+        return onCaught(player, collection, random, false);
+    }
+
+    /**
+     * What happens when this fish is landed, taking the cast bonus into account.
+     *
+     * @param player the player who caught it
+     * @param collection the player's collection
+     * @param random source of randomness
+     * @param castBonus true if the cast bonus doubles points and bait rewards
+     * @return what the player got, for the catch card
+     */
+    public CatchReward onCaught(Player player, FishCollection collection, Random random, boolean castBonus) {
+        int points = pointsFor(collection.getSpeciesCaught(), castBonus);
         player.earn(points);
         boolean isNew = collection.record(this);
         String message = name + " caught! +" + points + " points";

@@ -1,17 +1,20 @@
 package fishing.ui;
 
+import fishing.logic.CastMeter;
 import fishing.logic.FishingEventListener;
 import fishing.logic.FishingPhase;
 import fishing.logic.FishingSession;
 import fishing.logic.GameState;
 import fishing.logic.LineBalanceMinigame;
-import fishing.model.CastZone;
 import fishing.model.CatchReward;
 import fishing.model.TimeOfDay;
 import fishing.model.bait.Bait;
+import fishing.model.bait.BlueBait;
+import fishing.model.bait.GoldWormBait;
+import fishing.model.bait.MegaBait;
 import fishing.model.bait.NormalBait;
-import fishing.model.bait.RareBait;
-import fishing.model.bait.SuperBait;
+import fishing.model.bait.WormBait;
+import fishing.model.behavior.GhostClone;
 import fishing.model.fish.Fish;
 
 import javax.swing.AbstractAction;
@@ -35,15 +38,16 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import javax.swing.SwingUtilities;
 import java.awt.geom.Path2D;
 import java.awt.geom.QuadCurve2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
 /**
- * The lake. Draws the hand-drawn style scene (bait slots, points box, fisher on the dock,
- * bobber, fishing bar, collection book and line timer), and passes SPACE presses and clicks
- * to the {@link FishingSession}, which holds all the rules.
+ * The lake. Draws the hand-drawn style scene (bait panel, points box, fisher on the dock,
+ * bobber, cast meter, collection book and fight timer), and passes mouse clicks and SPACE
+ * presses to the {@link FishingSession}, which holds all the rules.
  */
 public class FishingScreen extends GameScreen {
 
@@ -63,14 +67,24 @@ public class FishingScreen extends GameScreen {
     private static final Point ROD_TIP_BENT = new Point(410, 205);
 
     private static final int OUTLINE = 4;
-    private static final Rectangle BAIT_PANEL = new Rectangle(16, 16, 268, 132);
-    private static final int SLOT_SIZE = 64;
+    private static final Rectangle BAIT_PANEL = new Rectangle(16, 16, 420, 132);
+    private static final Rectangle CURRENT_BAIT_BOX = new Rectangle(16, 16, 88, 88);
+    private static final int SLOT_SIZE = 60;
     private static final int SLOT_TOP = 30;
-    private static final Rectangle PLUS_BUTTON = new Rectangle(132, 106, 36, 36);
+    private static final Rectangle PLUS_BUTTON = new Rectangle(392, 100, 34, 34);
     private static final Rectangle POINTS_BOX = new Rectangle(724, 16, 220, 64);
     private static final Rectangle HOME_BUTTON = new Rectangle(670, 22, 48, 48);
     private static final Rectangle BOOK_BUTTON = new Rectangle(20, 540, 80, 80);
     private static final Rectangle TIMER_AREA = new Rectangle(630, 572, 200, 56);
+
+    private Rectangle catchContinueButtonBounds() {
+        Rectangle card = catchCardBounds();
+        return new Rectangle(card.x + (card.width - 160) / 2, card.y + card.height - 56, 160, 40);
+    }
+
+    private Rectangle catchCardBounds() {
+        return new Rectangle((getWidth() - 520) / 2, 130, 520, 320);
+    }
 
     private static final int TRACK_X = 872;
     private static final int TRACK_Y = 104;
@@ -78,12 +92,18 @@ public class FishingScreen extends GameScreen {
     private static final int TRACK_HEIGHT = 516;
     private static final int METER_X = 846;
     private static final int METER_WIDTH = 14;
+    private static final int BOBBER_X = 600;
+    private static final int RARITY_SPRITE_SIZE = 56;
     private static final Font EXCLAIM_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 44);
     private static final Font COUNT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
 
-    /** The three bait slots, left to right. */
-    private static final List<Bait> SLOT_BAITS = List.of(new NormalBait(), new RareBait(), new SuperBait());
-    private static final String[] SLOT_ICONS = {"ui/bait_normal.png", "ui/bait_rare.png", "ui/bait_super.png"};
+    /** The bait slots, left to right. */
+    private static final List<Bait> SLOT_BAITS = List.of(
+            new NormalBait(), new BlueBait(), new WormBait(), new MegaBait(), new GoldWormBait());
+    private static final String[] SLOT_ICONS = {
+        "ui/bait_normal.png", "ui/bait_rare.png", "ui/bait_normal.png",
+        "ui/bait_super.png", "ui/bait_super.png"
+    };
 
     private final FishingSession session;
     private final Timer timer;
@@ -154,6 +174,7 @@ public class FishingScreen extends GameScreen {
         timer.stop();
         session.reset();
         session.releaseSpace();
+        session.releaseMouse();
     }
 
     @Override
@@ -190,7 +211,8 @@ public class FishingScreen extends GameScreen {
     }
 
     private static Rectangle slotBounds(int index) {
-        int gap = (BAIT_PANEL.width - 3 * SLOT_SIZE) / 4;
+        int count = SLOT_BAITS.size();
+        int gap = (BAIT_PANEL.width - count * SLOT_SIZE) / (count + 1);
         return new Rectangle(BAIT_PANEL.x + gap + index * (SLOT_SIZE + gap), BAIT_PANEL.y + SLOT_TOP - 16,
                 SLOT_SIZE, SLOT_SIZE);
     }
@@ -203,8 +225,11 @@ public class FishingScreen extends GameScreen {
             return;
         }
         if (!isIdle()) {
-            if (BAIT_PANEL.contains(point)) {
-                hint = "You can't change bait while fishing.";
+            return;
+        }
+        if (session.getPhase() == FishingPhase.CAUGHT) {
+            if (catchContinueButtonBounds().contains(point)) {
+                session.confirmCatch();
             }
             return;
         }
@@ -237,6 +262,9 @@ public class FishingScreen extends GameScreen {
         }
         if (!isIdle()) {
             return false;
+        }
+        if (session.getPhase() == FishingPhase.CAUGHT) {
+            return catchContinueButtonBounds().contains(point);
         }
         if (BOOK_BUTTON.contains(point) || PLUS_BUTTON.contains(point)) {
             return true;
@@ -282,8 +310,8 @@ public class FishingScreen extends GameScreen {
         if (isIdle()) {
             drawBook(g2);
         }
-        drawTimer(g2);
         if (session.getPhase() == FishingPhase.FIGHTING) {
+            drawTimer(g2);
             drawMinigame(g2);
         }
         if (session.getPhase() == FishingPhase.CAUGHT) {
@@ -343,7 +371,7 @@ public class FishingScreen extends GameScreen {
                 g2.setColor(Palette.INK);
                 g2.drawOval(560, 70, 70, 70);
             }
-            case DAWN, DUSK -> {
+            case AFTERNOON -> {
                 g2.setColor(new Color(255, 150, 70));
                 g2.fillOval(560, WATER_TOP - 60, 100, 100);
             }
@@ -411,27 +439,24 @@ public class FishingScreen extends GameScreen {
         return session.getPhase() == FishingPhase.FIGHTING ? ROD_TIP_BENT : ROD_TIP;
     }
 
-    private static int bobberX(CastZone zone) {
-        return switch (zone) {
-            case SHALLOW -> 480;
-            case OPEN_WATER -> 600;
-            case DEEP -> 740;
-        };
-    }
-
     private void drawCastMeter(Graphics2D g2) {
         int x = 40;
         int y = 190;
         int width = 30;
         int height = 200;
-        int openTop = y + (int) ((1 - CastZone.DEEP_MIN_POWER) * height);
-        int shallowTop = y + (int) ((1 - CastZone.OPEN_WATER_MIN_POWER) * height);
-        g2.setColor(new Color(255, 205, 60));
-        g2.fillRect(x, y, width, openTop - y);
-        g2.setColor(new Color(70, 150, 230));
-        g2.fillRect(x, openTop, width, shallowTop - openTop);
-        g2.setColor(new Color(190, 190, 190));
-        g2.fillRect(x, shallowTop, width, y + height - shallowTop);
+        g2.setColor(new Color(210, 220, 230));
+        g2.fillRect(x, y, width, height);
+        if (session.isCastBonusWindowOpen()) {
+            int bonusTop = y + (int) ((1 - CastMeter.BONUS_WINDOW_END) * height);
+            int bonusBottom = y + (int) ((1 - CastMeter.BONUS_WINDOW_START) * height);
+            g2.setColor(new Color(255, 215, 70, 240));
+            g2.fillRect(x - 7, bonusTop, width + 14, Math.max(8, bonusBottom - bonusTop));
+            g2.setColor(Palette.INK);
+            g2.setStroke(new BasicStroke(2));
+            g2.drawRect(x - 7, bonusTop, width + 14, Math.max(8, bonusBottom - bonusTop));
+            drawOutlinedText(g2, "BONUS", Palette.SMALL_FONT.deriveFont(Font.BOLD, 13f),
+                    x + width + 14, bonusTop + 12, new Color(255, 225, 90));
+        }
         g2.setColor(Palette.INK);
         g2.setStroke(new BasicStroke(OUTLINE));
         g2.drawRoundRect(x, y, width, height, 6, 6);
@@ -439,14 +464,12 @@ public class FishingScreen extends GameScreen {
         int markerY = y + height - (int) (session.getCastMeter().getPower() * height);
         g2.setStroke(new BasicStroke(5, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.drawLine(x - 8, markerY, x + width + 8, markerY);
-        drawOutlinedText(g2, session.getCastMeter().getZone().getDisplayName(), Palette.HEADING_FONT,
-                x + width + 14, markerY + 7, Color.WHITE);
     }
 
     private void drawLineAndBobber(Graphics2D g2) {
         FishingPhase phase = session.getPhase();
         boolean taut = phase == FishingPhase.FIGHTING;
-        int bobberX = bobberX(session.getCastZone());
+        int bobberX = BOBBER_X;
         int bobberY = WATER_TOP + 4 + (int) (Math.sin(animationTime * 3) * 3);
         if (session.isNibbling()) {
             bobberY += (int) (Math.sin(animationTime * 60) * 4);
@@ -509,7 +532,10 @@ public class FishingScreen extends GameScreen {
     }
 
     private void drawBaitPanel(Graphics2D g2) {
-        boolean locked = !isIdle();
+        if (!isIdle()) {
+            drawCurrentBait(g2);
+            return;
+        }
         drawPaperBox(g2, BAIT_PANEL, 18);
         Bait equipped = window.getGameState().getPlayer().getEquippedBait();
         for (int i = 0; i < SLOT_BAITS.size(); i++) {
@@ -520,15 +546,7 @@ public class FishingScreen extends GameScreen {
 
             g2.setColor(selected ? new Color(255, 240, 180) : Color.WHITE);
             g2.fillOval(slot.x, slot.y, slot.width, slot.height);
-            BufferedImage icon = window.getImages().get(SLOT_ICONS[i]);
-            if (icon != null) {
-                Graphics2D iconGraphics = (Graphics2D) g2.create();
-                if (!owned) {
-                    iconGraphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));
-                }
-                iconGraphics.drawImage(icon, slot.x + 6, slot.y + 6, slot.width - 12, slot.height - 12, null);
-                iconGraphics.dispose();
-            }
+            drawBaitIcon(g2, bait, slot.x + 6, slot.y + 6, slot.width - 12, slot.height - 12, owned ? 1f : 0.3f);
             g2.setColor(selected ? Palette.SELECTED : Palette.INK);
             g2.setStroke(new BasicStroke(selected ? 6 : OUTLINE));
             g2.drawOval(slot.x, slot.y, slot.width, slot.height);
@@ -542,13 +560,33 @@ public class FishingScreen extends GameScreen {
             drawBadge(g2, count, slot.x + slot.width - 6, slot.y + slot.height - 6);
         }
         drawIconButton(g2, "ui/plus.png", PLUS_BUTTON);
+    }
 
-        if (locked) {
-            g2.setColor(new Color(40, 40, 50, 120));
-            g2.fillRoundRect(BAIT_PANEL.x, BAIT_PANEL.y, BAIT_PANEL.width, BAIT_PANEL.height, 18, 18);
-            drawOutlinedText(g2, "Locked while fishing", Palette.SMALL_FONT.deriveFont(Font.BOLD, 14f),
-                    BAIT_PANEL.x + 64, BAIT_PANEL.y + BAIT_PANEL.height - 8, Color.WHITE);
+    /** While fishing, the top-left corner only shows the bait that is on the hook. */
+    private void drawCurrentBait(Graphics2D g2) {
+        Bait equipped = window.getGameState().getPlayer().getEquippedBait();
+        drawPaperBox(g2, CURRENT_BAIT_BOX, 18);
+        int iconSize = CURRENT_BAIT_BOX.width - 24;
+        drawBaitIcon(g2, equipped, CURRENT_BAIT_BOX.x + 12, CURRENT_BAIT_BOX.y + 10, iconSize, iconSize, 1f);
+        String count = equipped.isUnlimited() ? "∞" : "x" + countOf(equipped);
+        drawBadge(g2, count, CURRENT_BAIT_BOX.x + CURRENT_BAIT_BOX.width - 8,
+                CURRENT_BAIT_BOX.y + CURRENT_BAIT_BOX.height - 8);
+    }
+
+    private void drawBaitIcon(Graphics2D g2, Bait bait, int x, int y, int width, int height, float opacity) {
+        BufferedImage icon = window.getImages().get(iconFor(bait));
+        if (icon == null) {
+            return;
         }
+        Graphics2D iconGraphics = (Graphics2D) g2.create();
+        iconGraphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
+        iconGraphics.drawImage(icon, x, y, width, height, null);
+        iconGraphics.dispose();
+    }
+
+    private static String iconFor(Bait bait) {
+        int index = SLOT_BAITS.indexOf(bait);
+        return index >= 0 ? SLOT_ICONS[index] : SLOT_ICONS[0];
     }
 
     private void drawBadge(Graphics2D g2, String text, int centerX, int centerY) {
@@ -594,8 +632,12 @@ public class FishingScreen extends GameScreen {
     }
 
     private void drawTimer(Graphics2D g2) {
+        if (session.getMinigame() == null) {
+            return;
+        }
         drawIconButton(g2, "ui/hourglass.png", new Rectangle(TIMER_AREA.x, TIMER_AREA.y, 52, 52));
-        String text = String.format("%05.2fs", Math.min(99.99, session.getLineTime()));
+        String text = String.format("%05.2fs",
+                Math.max(0, Math.min(99.99, session.getMinigame().getTimeLeft())));
         drawOutlinedText(g2, text, Palette.COUNTER_FONT, TIMER_AREA.x + 54, TIMER_AREA.y + 42, Color.WHITE);
     }
 
@@ -617,8 +659,28 @@ public class FishingScreen extends GameScreen {
         g2.setStroke(new BasicStroke(3));
         g2.drawRoundRect(TRACK_X + 6, barTop, TRACK_WIDTH - 12, barHeight, 10, 10);
 
-        FishArt.draw(g2, window.getImages(), minigame.getFish(), TRACK_X + TRACK_WIDTH / 2,
-                toTrackY(minigame.getFishPosition()), 80, 40, false);
+        int fishX = TRACK_X + TRACK_WIDTH / 2;
+        for (GhostClone clone : minigame.getGhostClones()) {
+            double ghostPosition = Math.max(0, Math.min(1, minigame.getFishPosition() + clone.offset()));
+            drawRarityFish(g2, fishX, toTrackY(ghostPosition), (float) clone.opacity());
+        }
+        drawRarityFish(g2, fishX, toTrackY(minigame.getFishPosition()),
+                (float) minigame.getFishOpacity());
+
+        String shock;
+        Color shockColor;
+        if (!minigame.canShock()) {
+            shock = String.format("Shock %.1fs", minigame.getShockCooldown());
+            shockColor = new Color(235, 235, 235);
+        } else if (minigame.isFishInBar()) {
+            shock = "SPACE: SHOCK!";
+            shockColor = new Color(130, 255, 150);
+        } else {
+            shock = "SPACE: SHOCK (outside zone)";
+            shockColor = new Color(255, 205, 90);
+        }
+        drawOutlinedText(g2, shock, Palette.SMALL_FONT.deriveFont(Font.BOLD, 14f),
+                TRACK_X - 190, TRACK_Y + TRACK_HEIGHT / 2, shockColor);
 
         g2.setColor(Palette.PAPER);
         g2.fillRoundRect(METER_X, TRACK_Y, METER_WIDTH, TRACK_HEIGHT, 10, 10);
@@ -630,6 +692,16 @@ public class FishingScreen extends GameScreen {
         g2.drawRoundRect(METER_X, TRACK_Y, METER_WIDTH, TRACK_HEIGHT, 10, 10);
     }
 
+    /**
+     * Draws the generic rarity picture with an opacity. The minigame never shows the actual
+     * species, so players only learn what they hooked once they land it.
+     */
+    private void drawRarityFish(Graphics2D g2, int centerX, int centerY, float opacity) {
+        Fish fish = session.getMinigame().getFish();
+        FishArt.drawRarity(g2, window.getImages(), fish.getRarity(), centerX, centerY,
+                RARITY_SPRITE_SIZE, opacity);
+    }
+
     private static int toTrackY(double position) {
         return TRACK_Y + (int) ((1 - position) * TRACK_HEIGHT);
     }
@@ -639,7 +711,7 @@ public class FishingScreen extends GameScreen {
         if (reward == null) {
             return;
         }
-        Rectangle card = new Rectangle((getWidth() - 440) / 2, 150, 440, 270);
+        Rectangle card = catchCardBounds();
         int centerX = card.x + card.width / 2;
         Color rarityColor = Palette.rarityColor(reward.fish().getRarity());
 
@@ -650,17 +722,24 @@ public class FishingScreen extends GameScreen {
         g2.setStroke(new BasicStroke(3));
         g2.drawRoundRect(card.x + 12, card.y + 12, card.width - 24, 126, 18, 18);
 
-        FishArt.draw(g2, window.getImages(), reward.fish(), centerX, card.y + 75, 200, 100, false);
+        FishArt.draw(g2, window.getImages(), reward.fish(), centerX, card.y + 75, 220, 110, false);
         g2.setColor(Palette.INK);
         g2.setFont(Palette.TITLE_FONT.deriveFont(30f));
         drawCentered(g2, reward.fish().getName(), centerX, card.y + 176);
         g2.setFont(Palette.HEADING_FONT);
+        g2.setColor(Palette.rarityColor(reward.fish().getRarity()).darker());
         drawCentered(g2, reward.fish().getRarity().getDisplayName(), centerX, card.y + 202);
+        g2.setColor(Palette.INK);
         g2.setFont(Palette.BODY_FONT);
         String result = reward.points() > 0 ? "+" + reward.points() + " points" : reward.message();
+        if (session.wasLastCatchDoubled() && reward.points() > 0) {
+            result += "  (x2 cast bonus)";
+        }
         drawCentered(g2, result, centerX, card.y + 228);
-        g2.setFont(Palette.SMALL_FONT);
-        drawCentered(g2, "Press SPACE to continue", centerX, card.y + 254);
+        g2.setFont(Palette.SMALL_FONT.deriveFont(Font.ITALIC, 14f));
+        drawCenteredWrapped(g2, "\"" + reward.fish().getDescription() + "\"",
+                centerX, card.y + 252, card.width - 60);
+        drawCatchContinueButton(g2, (getMousePosition() != null && catchContinueButtonBounds().contains(getMousePosition())));
 
         if (reward.newSpecies()) {
             g2.setColor(new Color(255, 80, 80));
@@ -671,12 +750,39 @@ public class FishingScreen extends GameScreen {
             g2.setFont(Palette.HEADING_FONT);
             drawCentered(g2, "NEW!", card.x + card.width - 52, card.y + 9);
         }
+
+        if (session.wasLastCatchDoubled()) {
+            String bonusText = "x2 CAST BONUS";
+            g2.setFont(Palette.HEADING_FONT);
+            FontMetrics bonusMetrics = g2.getFontMetrics();
+            int bonusWidth = bonusMetrics.stringWidth(bonusText) + 28;
+            int bonusX = card.x + 14;
+            int bonusY = card.y - 14;
+            g2.setColor(new Color(255, 205, 50));
+            g2.fillRoundRect(bonusX, bonusY, bonusWidth, 32, 16, 16);
+            g2.setColor(Palette.INK);
+            g2.drawRoundRect(bonusX, bonusY, bonusWidth, 32, 16, 16);
+            g2.setColor(Palette.INK);
+            g2.setFont(Palette.HEADING_FONT);
+            drawCentered(g2, bonusText, bonusX + bonusWidth / 2, card.y + 9);
+        }
+    }
+
+    private void drawCatchContinueButton(Graphics2D g2, boolean hovered) {
+        Rectangle button = catchContinueButtonBounds();
+        g2.setColor(hovered ? new Color(255, 214, 90) : new Color(255, 236, 170));
+        g2.fillRoundRect(button.x, button.y, button.width, button.height, 18, 18);
+        g2.setColor(Palette.INK);
+        g2.setStroke(new BasicStroke(3));
+        g2.drawRoundRect(button.x, button.y, button.width, button.height, 18, 18);
+        g2.setFont(Palette.HEADING_FONT);
+        drawCentered(g2, "Continue", button.x + button.width / 2, button.y + 27);
     }
 
     private void drawMessage(Graphics2D g2) {
         String text = hint.isEmpty() || !isIdle() ? session.getMessage() : hint;
         if (session.getPhase() == FishingPhase.LOST) {
-            text += "  Press SPACE to cast again.";
+            text += "  Click to cast again.";
         }
         if (!isIdle()) {
             hint = "";
@@ -714,14 +820,62 @@ public class FishingScreen extends GameScreen {
         g2.drawString(text, centerX - width / 2, baselineY);
     }
 
+    /** Draws up to two centered lines, wrapping on spaces when the text is too wide. */
+    private static void drawCenteredWrapped(Graphics2D g2, String text, int centerX, int baselineY, int maxWidth) {
+        FontMetrics metrics = g2.getFontMetrics();
+        if (metrics.stringWidth(text) <= maxWidth) {
+            drawCentered(g2, text, centerX, baselineY);
+            return;
+        }
+        String[] words = text.split(" ");
+        StringBuilder first = new StringBuilder();
+        int split = words.length;
+        for (int i = 0; i < words.length; i++) {
+            String candidate = first.isEmpty() ? words[i] : first + " " + words[i];
+            if (metrics.stringWidth(candidate) > maxWidth && !first.isEmpty()) {
+                split = i;
+                break;
+            }
+            first.setLength(0);
+            first.append(candidate);
+        }
+        StringBuilder second = new StringBuilder();
+        for (int i = split; i < words.length; i++) {
+            if (!second.isEmpty()) {
+                second.append(' ');
+            }
+            second.append(words[i]);
+        }
+        int lineHeight = metrics.getHeight();
+        drawCentered(g2, first.toString(), centerX, baselineY - lineHeight / 2);
+        drawCentered(g2, second.toString(), centerX, baselineY + lineHeight / 2);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /** Handles clicks on the bait slots, the + button, the book and the home button. */
     private final class MouseHandler extends MouseAdapter {
         @Override
         public void mousePressed(MouseEvent event) {
-            onClick(event.getPoint());
+            if (!SwingUtilities.isLeftMouseButton(event)) {
+                return;
+            }
+            Point point = event.getPoint();
+            if (HOME_BUTTON.contains(point) || (isIdle() && isClickable(point))) {
+                onClick(point);
+            } else if (session.getPhase() == FishingPhase.CAUGHT) {
+                // The catch card is dismissed only by its Continue button.
+            } else if (isIdle() || !CURRENT_BAIT_BOX.contains(point)) {
+                session.pressMouse();
+            }
             requestFocusInWindow();
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent event) {
+            if (SwingUtilities.isLeftMouseButton(event)) {
+                session.releaseMouse();
+            }
         }
 
         @Override
@@ -734,7 +888,7 @@ public class FishingScreen extends GameScreen {
     /** Plays a sound for each fishing event. */
     private final class SoundEffects implements FishingEventListener {
         @Override
-        public void onCast(CastZone zone) {
+        public void onCast() {
             window.getSounds().play("cast");
         }
 

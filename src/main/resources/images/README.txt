@@ -1,10 +1,15 @@
 The game's pictures. Any missing picture is drawn as a simple shape, so the game runs without them.
 
 images/player.png          the orange fisher on the dock (120 x 180; the rod hand is at x 104, y 92)
-images/fish/<file>.png     one picture per fish (256 x 128); the file name is the one passed to the Fish
-                           constructor, for example images/fish/carp.png for new Carp()
+images/Fish/<file>.png     one picture per fish; the file name is the one passed to the Fish
+                           constructor, for example images/Fish/carp.png for new Carp().
+                           The simpler species use 00.png to 29.png. Square sprites stay square
+                           when drawn; wide sprites keep their own shape instead of stretching.
+images/FishRarity/         generic CommonFish, RareFish, SRFish and SSRFish pictures shown during
+                           the minigame so the species stays hidden until it is caught.
 images/ui/                 lake screen icons: bait_normal, bait_rare, bait_super, plus (shop), coin (points),
-                           home (menu), book (collection), hourglass (timer), bobber
+                           home (menu), book (collection), hourglass (timer), bobber.
+                           The five bait slots reuse the three bait pictures.
 
 All of these were drawn by tools/gen_icons.py (Python 3 + Pillow):
     python3 tools/gen_icons.py src/main/resources/images

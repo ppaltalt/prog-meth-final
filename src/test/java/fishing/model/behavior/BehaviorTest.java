@@ -2,6 +2,8 @@ package fishing.model.behavior;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -64,6 +66,77 @@ class BehaviorTest {
     void dartingRestsBeforeTheFirstSprint() {
         DartingBehavior darting = new DartingBehavior(1.0, 0.5, new Random(4));
         assertEquals(0, darting.move(0.4, 0.5));
+    }
+
+    @Test
+    void trickingCreatesIndependentBobbingClonesThatFade() {
+        TrickingBehavior tricking = new TrickingBehavior(2, 1.0, 1.0, new Random(1));
+
+        // At least one clone should be visible at some point in the cycle, and clones can differ.
+        boolean sawVisible = false;
+        boolean sawInvisible = false;
+        boolean sawPartialFade = false;
+        double firstOffsetSample = Double.NaN;
+        boolean offsetChanged = false;
+        for (int i = 0; i < 240; i++) {
+            tricking.move(0.05, 0.5);
+            var clones = tricking.getGhostClones();
+            if (clones.isEmpty()) {
+                sawInvisible = true;
+                continue;
+            }
+            sawVisible = true;
+            for (GhostClone clone : clones) {
+                assertTrue(clone.opacity() > 0.0 && clone.opacity() <= TrickingBehavior.CLONE_OPACITY + 1e-9);
+                if (clone.opacity() < TrickingBehavior.CLONE_OPACITY - 1e-3) {
+                    sawPartialFade = true;
+                }
+                if (Double.isNaN(firstOffsetSample)) {
+                    firstOffsetSample = clone.offset();
+                } else if (Math.abs(clone.offset() - firstOffsetSample) > 1e-3) {
+                    offsetChanged = true;
+                }
+            }
+        }
+
+        assertTrue(sawVisible, "clones should appear during uptime");
+        assertTrue(sawInvisible, "clones should disappear during downtime");
+        assertTrue(sawPartialFade, "clones should fade in or out");
+        assertTrue(offsetChanged, "clones should bob independently over time");
+    }
+
+    @Test
+    void trickingRejectsBadSettings() {
+        assertThrows(IllegalArgumentException.class, () -> new TrickingBehavior(-1, 1.0, 1.0, new Random(1)));
+        assertThrows(IllegalArgumentException.class, () -> new TrickingBehavior(1, 0.0, 1.0, new Random(1)));
+        assertThrows(IllegalArgumentException.class, () -> new TrickingBehavior(1, 1.0, 0.0, new Random(1)));
+    }
+
+    @Test
+    void hidingFadesOutThenFadesBackIn() {
+        HidingBehavior hiding = new HidingBehavior(1.0, 0.5);
+        assertEquals(1.0, hiding.getOpacity(), 1e-9);
+
+        hiding.move(0.8, 0.5);
+        double fadingOut = hiding.getOpacity();
+        assertTrue(fadingOut > 0 && fadingOut < 1, "the fish should fade out instead of snapping");
+
+        hiding.move(0.3, 0.5);
+        assertEquals(HidingBehavior.HIDDEN_OPACITY, hiding.getOpacity(), 1e-9);
+        assertEquals(0.0, HidingBehavior.HIDDEN_OPACITY, 1e-9, "a hidden fish is completely invisible");
+
+        hiding.move(0.3, 0.5);
+        double fadingIn = hiding.getOpacity();
+        assertTrue(fadingIn > 0 && fadingIn < 1, "the fish should fade back in instead of snapping");
+
+        hiding.move(0.1, 0.5);
+        assertEquals(1.0, hiding.getOpacity(), 1e-9);
+    }
+
+    @Test
+    void hidingRejectsBadSettings() {
+        assertThrows(IllegalArgumentException.class, () -> new HidingBehavior(0, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> new HidingBehavior(0.5, 0));
     }
 
     @Test

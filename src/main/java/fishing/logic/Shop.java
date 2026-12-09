@@ -3,7 +3,8 @@ package fishing.logic;
 import fishing.model.NotEnoughPointsException;
 import fishing.model.Player;
 import fishing.model.Purchasable;
-import fishing.model.bait.RareBait;
+import fishing.model.bait.BlueBait;
+import fishing.model.bait.MegaBait;
 
 import java.util.List;
 
@@ -28,7 +29,7 @@ public class Shop {
      * @return the shop with its normal stock
      */
     public static Shop createDefault() {
-        return new Shop(List.of(new RareBait()));
+        return new Shop(List.of(new BlueBait(), new MegaBait()));
     }
 
     /** @return the items for sale; read-only */

@@ -7,7 +7,8 @@ import fishing.model.FishCollection;
 import fishing.model.Player;
 import fishing.model.Rarity;
 import fishing.model.TimeOfDay;
-import fishing.model.bait.SuperBait;
+import fishing.model.bait.GoldWormBait;
+import fishing.model.bait.WormBait;
 import org.junit.jupiter.api.Test;
 
 import java.util.Random;
@@ -34,15 +35,23 @@ class FishTest {
     }
 
     @Test
-    void pointsStayInTheRarityRange() {
-        Random random = new Random(1);
+    void pointsUseTheRarityBaseAndTheDiscoveryBonus() {
         for (Rarity rarity : Rarity.values()) {
             TestFish fish = new TestFish("F", rarity);
-            for (int i = 0; i < 500; i++) {
-                int points = fish.rollPoints(random);
-                assertTrue(points >= rarity.getMinPoints() && points <= rarity.getMaxPoints());
-            }
+            assertEquals(rarity.getBasePoints(), fish.pointsFor(0, false));
         }
+        TestFish common = new TestFish("C", Rarity.COMMON);
+        assertEquals(10, common.pointsFor(0, false));
+        assertEquals(14, common.pointsFor(5, false));
+        assertEquals(28, common.pointsFor(5, true));
+    }
+
+    @Test
+    void goldfishOverridesItsBasePoints() {
+        Goldfish goldfish = new Goldfish();
+        assertEquals(Rarity.RARE, goldfish.getRarity());
+        assertEquals(Goldfish.BASE_POINTS, goldfish.getBasePoints());
+        assertEquals(100, goldfish.pointsFor(0, false));
     }
 
     @Test
@@ -61,25 +70,52 @@ class FishTest {
     }
 
     @Test
-    void superBaitCatchGivesSuperBaitInsteadOfPoints() {
-        SuperBaitCatch catchItem = new SuperBaitCatch();
+    void castBonusDoublesThePoints() {
+        TestFish fish = new TestFish("Carp", Rarity.COMMON);
         Player player = new Player(0);
         FishCollection collection = new FishCollection();
 
-        CatchReward reward = catchItem.onCaught(player, collection, new Random(4));
+        CatchReward reward = fish.onCaught(player, collection, new Random(1), true);
 
-        assertEquals(0, reward.points());
-        assertEquals(0, player.getPoints());
-        assertEquals(1, player.getInventory().getCount(new SuperBait()));
-        assertEquals(0, collection.getSpeciesCaught());
-        assertFalse(catchItem.isCollectible());
+        assertEquals(20, reward.points());
+        assertEquals(20, player.getPoints());
     }
 
     @Test
-    void everyFishInTheGameHasBehavioursAndAPicture() {
+    void wormfishGivesWormBaitAndCountsTowardTheCollection() {
+        Wormfish wormfish = new Wormfish();
+        Player player = new Player(0);
+        FishCollection collection = new FishCollection();
+
+        CatchReward reward = wormfish.onCaught(player, collection, new Random(4));
+
+        assertEquals(0, reward.points());
+        assertEquals(0, player.getPoints());
+        assertEquals(1, player.getInventory().getCount(new WormBait()));
+        assertEquals(1, collection.getSpeciesCaught());
+        assertTrue(reward.newSpecies());
+        assertTrue(wormfish.isCollectible());
+    }
+
+    @Test
+    void castBonusDoublesTheBaitFromWormfish() {
+        GoldWormfish goldWormfish = new GoldWormfish();
+        Player player = new Player(0);
+        FishCollection collection = new FishCollection();
+
+        goldWormfish.onCaught(player, collection, new Random(5), true);
+
+        assertEquals(2, player.getInventory().getCount(new GoldWormBait()));
+        assertEquals(1, collection.getSpeciesCaught());
+        assertTrue(goldWormfish.isCollectible());
+    }
+
+    @Test
+    void everyFishInTheGameHasBehavioursAPictureAndADescription() {
         for (Fish fish : FishCatalog.createDefault().getAllFish()) {
             assertFalse(fish.createBehaviors(new Random(5)).isEmpty(), fish.getName());
             assertTrue(fish.getImageFile().endsWith(".png"), fish.getName());
+            assertFalse(fish.getDescription().isBlank(), fish.getName());
         }
     }
 }

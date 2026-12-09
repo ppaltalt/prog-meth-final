@@ -27,14 +27,14 @@ public class FishIcon extends JComponent {
         this.images = images;
         this.fish = fish;
         this.hidden = hidden;
-        setPreferredSize(new Dimension(90, 50));
+        setPreferredSize(new Dimension(96, 72));
     }
 
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        FishArt.draw(g2, images, fish, getWidth() / 2, getHeight() / 2, 80, 40, hidden);
+        FishArt.draw(g2, images, fish, getWidth() / 2, getHeight() / 2, 76, 68, hidden);
         g2.dispose();
     }
 }

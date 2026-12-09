@@ -4,17 +4,19 @@ import fishing.model.Player;
 import fishing.model.Purchasable;
 import fishing.model.Rarity;
 
+import java.util.Map;
+
 /**
- * Bought in the shop. Catches Common, Rare and Super Rare fish, and can hook a "Super Bait".
+ * Bought in the shop. Currently free to buy. Always catches a Rare fish.
  */
-public class RareBait extends Bait implements Purchasable {
+public class BlueBait extends Bait implements Purchasable {
 
-    /** Price of one RareBait, in points. */
-    public static final int PRICE = 100;
+    /** Price of one BlueBait, in points. */
+    public static final int PRICE = 0;
 
-    /** Creates a rare bait. */
-    public RareBait() {
-        super("Rare Bait", Rarity.COMMON, Rarity.RARE, Rarity.SUPER_RARE);
+    /** Creates a blue bait. */
+    public BlueBait() {
+        super("Blue Bait", Map.of(Rarity.RARE, 1.0));
     }
 
     @Override

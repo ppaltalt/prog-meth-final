@@ -1,7 +1,7 @@
 package fishing.model;
 
-import fishing.model.bait.RareBait;
-import fishing.model.bait.SuperBait;
+import fishing.model.bait.BlueBait;
+import fishing.model.bait.MegaBait;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,28 +14,28 @@ class InventoryTest {
     @Test
     void baitOfTheSameKindIsCountedTogether() {
         Inventory inventory = new Inventory();
-        inventory.add(new RareBait(), 2);
-        inventory.add(new RareBait(), 3);
-        assertEquals(5, inventory.getCount(new RareBait()));
-        assertEquals(0, inventory.getCount(new SuperBait()));
+        inventory.add(new BlueBait(), 2);
+        inventory.add(new BlueBait(), 3);
+        assertEquals(5, inventory.getCount(new BlueBait()));
+        assertEquals(0, inventory.getCount(new MegaBait()));
     }
 
     @Test
     void removeTakesOneAndDropsEmptyEntries() {
         Inventory inventory = new Inventory();
-        inventory.add(new SuperBait(), 1);
-        assertTrue(inventory.remove(new SuperBait()));
-        assertEquals(0, inventory.getCount(new SuperBait()));
+        inventory.add(new MegaBait(), 1);
+        assertTrue(inventory.remove(new MegaBait()));
+        assertEquals(0, inventory.getCount(new MegaBait()));
         assertTrue(inventory.getAllBait().isEmpty());
     }
 
     @Test
     void removeReturnsFalseWhenThereIsNone() {
-        assertFalse(new Inventory().remove(new RareBait()));
+        assertFalse(new Inventory().remove(new BlueBait()));
     }
 
     @Test
     void quantityMustBePositive() {
-        assertThrows(IllegalArgumentException.class, () -> new Inventory().add(new RareBait(), 0));
+        assertThrows(IllegalArgumentException.class, () -> new Inventory().add(new BlueBait(), 0));
     }
 }

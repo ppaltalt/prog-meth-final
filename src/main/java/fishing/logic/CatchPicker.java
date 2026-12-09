@@ -1,6 +1,5 @@
 package fishing.logic;
 
-import fishing.model.CastZone;
 import fishing.model.Rarity;
 import fishing.model.TimeOfDay;
 import fishing.model.bait.Bait;
@@ -15,8 +14,9 @@ import java.util.Random;
 /**
  * Decides which fish bites, in two steps.
  * <ol>
- *   <li>Pick a rarity. The bait decides which rarities are allowed; each gets its base weight,
- *       multiplied by the cast zone. A rarity with no fish that can bite right now is skipped.</li>
+ *   <li>Pick a rarity. The bait's own probability table says how likely each rarity is; a rarity
+ *       with no fish that can bite right now is skipped and the remaining chances are scaled back
+ *       up so they still add to 1.</li>
  *   <li>Pick one fish of that rarity, evenly, from the fish that are active at this time of day
  *       and can bite this bait.</li>
  * </ol>
@@ -36,24 +36,26 @@ public class CatchPicker {
     }
 
     /**
-     * Works out the chance of each rarity biting.
+     * Works out the chance of each rarity biting right now.
      *
      * @param bait the bait on the hook
-     * @param zone where the cast landed
      * @param time the time of day
      * @return each rarity that can bite with its chance, 0.0 to 1.0; the chances add up to 1.
      *         Empty if nothing can bite.
      */
-    public Map<Rarity, Double> getRarityChances(Bait bait, CastZone zone, TimeOfDay time) {
+    public Map<Rarity, Double> getRarityChances(Bait bait, TimeOfDay time) {
         Map<Rarity, Double> weights = new EnumMap<>(Rarity.class);
         double total = 0;
         for (Rarity rarity : Rarity.values()) {
-            if (getCandidates(bait, time, rarity).isEmpty()) {
+            double chance = bait.getChance(rarity);
+            if (chance <= 0 || getCandidates(bait, time, rarity).isEmpty()) {
                 continue;
             }
-            double weight = rarity.getBaseWeight() * zone.multiplierFor(rarity);
-            weights.put(rarity, weight);
-            total += weight;
+            weights.put(rarity, chance);
+            total += chance;
+        }
+        if (total == 0) {
+            return Collections.emptyMap();
         }
         for (Map.Entry<Rarity, Double> entry : weights.entrySet()) {
             entry.setValue(entry.getValue() / total);
@@ -65,12 +67,11 @@ public class CatchPicker {
      * Picks the fish that bites.
      *
      * @param bait the bait on the hook
-     * @param zone where the cast landed
      * @param time the time of day when the fish bites
      * @return the fish, or null if no fish can bite this bait at this time
      */
-    public Fish pickFish(Bait bait, CastZone zone, TimeOfDay time) {
-        Map<Rarity, Double> chances = getRarityChances(bait, zone, time);
+    public Fish pickFish(Bait bait, TimeOfDay time) {
+        Map<Rarity, Double> chances = getRarityChances(bait, time);
         if (chances.isEmpty()) {
             return null;
         }

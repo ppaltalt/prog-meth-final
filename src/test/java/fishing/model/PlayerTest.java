@@ -1,7 +1,7 @@
 package fishing.model;
 
+import fishing.model.bait.BlueBait;
 import fishing.model.bait.NormalBait;
-import fishing.model.bait.RareBait;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,21 +48,21 @@ class PlayerTest {
     @Test
     void cannotEquipBaitYouDoNotHave() {
         Player player = new Player(0);
-        assertThrows(IllegalStateException.class, () -> player.equipBait(new RareBait()));
+        assertThrows(IllegalStateException.class, () -> player.equipBait(new BlueBait()));
     }
 
     @Test
     void usingTheLastLimitedBaitSwitchesBackToNormalBait() {
         Player player = new Player(0);
-        player.getInventory().add(new RareBait(), 2);
-        player.equipBait(new RareBait());
+        player.getInventory().add(new BlueBait(), 2);
+        player.equipBait(new BlueBait());
 
         player.consumeEquippedBait();
-        assertEquals(1, player.getInventory().getCount(new RareBait()));
-        assertEquals(new RareBait(), player.getEquippedBait());
+        assertEquals(1, player.getInventory().getCount(new BlueBait()));
+        assertEquals(new BlueBait(), player.getEquippedBait());
 
         player.consumeEquippedBait();
-        assertEquals(0, player.getInventory().getCount(new RareBait()));
+        assertEquals(0, player.getInventory().getCount(new BlueBait()));
         assertEquals(new NormalBait(), player.getEquippedBait());
     }
 

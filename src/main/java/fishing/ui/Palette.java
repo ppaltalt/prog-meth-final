@@ -60,9 +60,8 @@ public final class Palette {
      */
     public static Color skyColor(TimeOfDay time) {
         return switch (time) {
-            case DAWN -> new Color(250, 175, 150);
             case DAY -> new Color(120, 195, 240);
-            case DUSK -> new Color(235, 120, 90);
+            case AFTERNOON -> new Color(250, 175, 110);
             case NIGHT -> new Color(18, 22, 55);
         };
     }
@@ -73,9 +72,8 @@ public final class Palette {
      */
     public static Color waterColor(TimeOfDay time) {
         return switch (time) {
-            case DAWN -> new Color(70, 110, 150);
             case DAY -> new Color(35, 115, 175);
-            case DUSK -> new Color(60, 75, 125);
+            case AFTERNOON -> new Color(55, 105, 150);
             case NIGHT -> new Color(10, 20, 50);
         };
     }
