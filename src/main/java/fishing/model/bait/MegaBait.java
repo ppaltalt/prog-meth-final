@@ -12,7 +12,7 @@ import java.util.Map;
 public class MegaBait extends Bait implements Purchasable {
 
     /** Price of one MegaBait, in points. */
-    public static final int PRICE = 500;
+    public static final int PRICE = 1000;
 
     /** Creates a mega bait. */
     public MegaBait() {

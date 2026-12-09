@@ -12,7 +12,7 @@ import java.util.Map;
 public class BlueBait extends Bait implements Purchasable {
 
     /** Price of one BlueBait, in points. */
-    public static final int PRICE = 0;
+    public static final int PRICE = 100;
 
     /** Creates a blue bait. */
     public BlueBait() {

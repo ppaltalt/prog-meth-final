@@ -73,8 +73,8 @@ class BaitTest {
         MegaBait mega = new MegaBait();
         blue.deliverTo(player, 3);
         mega.deliverTo(player, 2);
-        assertEquals(0, blue.getPrice());
-        assertEquals(500, mega.getPrice());
+        assertEquals(100, blue.getPrice());
+        assertEquals(1000, mega.getPrice());
         assertEquals(3, player.getInventory().getCount(blue));
         assertEquals(2, player.getInventory().getCount(mega));
     }

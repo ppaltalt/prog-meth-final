@@ -42,15 +42,11 @@ public class FishCatalog {
             random -> List.of(new BobbingBehavior(0.18, 2.6),
                     new JoltingBehavior(0.20, 1.8, 3.2, random),
                     new TrickingBehavior(2, 2.0, 1.2, random));
-
-
-
-
     public static final Function<Random, List<FishBehavior>> SSR_MOVES =
             random -> List.of(new BobbingBehavior(0.20, 3.0),
                     new JoltingBehavior(0.20, 2.0, 3.5, random),
-                    new HidingBehavior(3.0, 1.0),
-                    new TrickingBehavior(2, 2.0, 1.2, random));
+                    new HidingBehavior(6.0, 1.0),
+                    new TrickingBehavior(5, 2.0, 1.2, random));
 
     private final List<Fish> allFish;
 

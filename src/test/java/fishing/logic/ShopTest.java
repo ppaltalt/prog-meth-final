@@ -15,18 +15,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ShopTest {
 
     @Test
-    void buyingBlueBaitIsFreeAndGivesTheItem() throws NotEnoughPointsException {
+    void buyingBlueBaitCostsOneHundred() throws NotEnoughPointsException {
         Player player = new Player(250);
-        Shop.createDefault().buy(player, new BlueBait(), 2);
-        assertEquals(250, player.getPoints());
-        assertEquals(2, player.getInventory().getCount(new BlueBait()));
+        Shop.createDefault().buy(player, new BlueBait(), 1);
+        assertEquals(150,  player.getPoints());
+        assertEquals(1, player.getInventory().getCount(new BlueBait()));
     }
 
     @Test
-    void megaBaitCostsFiveHundred() throws NotEnoughPointsException {
-        Player player = new Player(600);
+    void megaBaitCostsOneThousand() throws NotEnoughPointsException {
+        Player player = new Player(1600);
         Shop.createDefault().buy(player, new MegaBait(), 1);
-        assertEquals(100, player.getPoints());
+        assertEquals(600, player.getPoints());
         assertEquals(1, player.getInventory().getCount(new MegaBait()));
     }
 

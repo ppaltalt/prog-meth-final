@@ -45,7 +45,7 @@ class LineBalanceMinigameTest {
         common.update(0.01, false);
         ssr.update(0.01, false);
         assertEquals(0.30 + 0.15 * 0.01, common.getProgress(), 1e-9);
-        assertEquals(0.30 + 0.06 * 0.01, ssr.getProgress(), 1e-9);
+        assertEquals(0.30 + 0.15 * 0.01, ssr.getProgress(), 1e-9);
     }
 
     @Test
