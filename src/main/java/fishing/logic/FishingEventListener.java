@@ -35,6 +35,14 @@ public interface FishingEventListener {
     }
 
     /**
+     * The player used a shock during the fight.
+     *
+     * @param useful true if the fish was in the catch zone and the shock added progress
+     */
+    default void onShock(boolean useful) {
+    }
+
+    /**
      * The fish was landed.
      *
      * @param reward what the player got

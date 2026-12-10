@@ -141,22 +141,45 @@ public class FishCatalog {
      * @return the behaviour factory for that combination
      */
     public static Function<Random, List<FishBehavior>> behaviorFor(Rarity rarity, TimeOfDay time) {
-        return switch (rarity) {
-            case COMMON -> switch (time) {
-                case DAY -> GENTLE;
-                case AFTERNOON -> QUICK;
-                case NIGHT -> SINKING;
-            };
-            case RARE -> switch (time) {
-                case DAY -> BOB_AND_HIDE;
-                case AFTERNOON, NIGHT -> BOB_AND_JOLT;
-            };
-            case SUPER_RARE -> switch (time) {
-                case DAY, AFTERNOON -> RESTLESS;
-                case NIGHT -> TRICKY;
-            };
-            case SSR -> SSR_MOVES;
-        };
+        switch (rarity) {
+            case COMMON:
+                switch (time) {
+                    case DAY:
+                        return GENTLE;
+                    case AFTERNOON:
+                        return QUICK;
+                    case NIGHT:
+                        return SINKING;
+                    default:
+                        return GENTLE;
+                }
+            case RARE:
+                switch (time) {
+                    case DAY:
+                        return BOB_AND_HIDE;
+                    case AFTERNOON:
+                        return BOB_AND_JOLT;
+                    case NIGHT:
+                        return BOB_AND_JOLT;
+                    default:
+                        return BOB_AND_JOLT;
+                }
+            case SUPER_RARE:
+                switch (time) {
+                    case DAY:
+                        return RESTLESS;
+                    case AFTERNOON:
+                        return RESTLESS;
+                    case NIGHT:
+                        return TRICKY;
+                    default:
+                        return RESTLESS;
+                }
+            case SSR:
+                return SSR_MOVES;
+            default:
+                return GENTLE;
+        }
     }
 
     private static ConfigFish fish(int id, String name, Rarity rarity, TimeOfDay time,

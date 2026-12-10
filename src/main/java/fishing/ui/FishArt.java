@@ -93,12 +93,13 @@ public final class FishArt {
 
     /** @return the resource path of the generic picture for a rarity */
     public static String rarityImage(Rarity rarity) {
-        return switch (rarity) {
-            case COMMON -> "FishRarity/CommonFish.png";
-            case RARE -> "FishRarity/RareFish.png";
-            case SUPER_RARE -> "FishRarity/SRFish.png";
-            case SSR -> "FishRarity/SSRFish.png";
+        switch (rarity) {
+            case COMMON: return "FishRarity/CommonFish.png";
+            case RARE: return "FishRarity/RareFish.png";
+            case SUPER_RARE: return "FishRarity/SRFish.png";
+            case SSR: return "FishRarity/SSRFish.png";
         };
+        return "FishRarity/CommonFish.png";
     }
 
     /** Draws an image as large as it can be inside the box without changing its shape. */

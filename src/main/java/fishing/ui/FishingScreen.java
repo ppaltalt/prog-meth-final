@@ -296,11 +296,16 @@ public class FishingScreen extends GameScreen {
         drawDock(scene);
         drawFisher(scene);
         switch (session.getPhase()) {
-            case CHARGING -> drawCastMeter(scene);
-            case WAITING, BITE, FIGHTING -> drawLineAndBobber(scene);
-            default -> {
-                // READY, CAUGHT and LOST: just the lake
-            }
+            case CHARGING:
+                drawCastMeter(scene);
+                break;
+            case WAITING:
+            case BITE:
+            case FIGHTING:
+                drawLineAndBobber(scene);
+                break;
+            default: // READY, CAUGHT and LOST: just the lake
+                break;
         }
         scene.dispose();
 
@@ -365,17 +370,17 @@ public class FishingScreen extends GameScreen {
     private void drawSunOrMoon(Graphics2D g2, TimeOfDay time) {
         g2.setStroke(new BasicStroke(OUTLINE));
         switch (time) {
-            case DAY -> {
+            case DAY:
                 g2.setColor(new Color(255, 225, 80));
                 g2.fillOval(560, 70, 70, 70);
                 g2.setColor(Palette.INK);
                 g2.drawOval(560, 70, 70, 70);
-            }
-            case AFTERNOON -> {
+                break;
+            case AFTERNOON:
                 g2.setColor(new Color(255, 150, 70));
                 g2.fillOval(560, WATER_TOP - 60, 100, 100);
-            }
-            case NIGHT -> {
+                break;
+            case NIGHT:
                 g2.setColor(new Color(255, 255, 255, 180));
                 for (int i = 0; i < 40; i++) {
                     g2.fillOval((i * 137) % getWidth(), (i * 71) % (WATER_TOP - 60), 2, 2);
@@ -384,7 +389,6 @@ public class FishingScreen extends GameScreen {
                 g2.fillOval(560, 70, 60, 60);
                 g2.setColor(Palette.skyColor(time));
                 g2.fillOval(578, 62, 56, 56);
-            }
         }
     }
 
@@ -905,6 +909,11 @@ public class FishingScreen extends GameScreen {
         @Override
         public void onHooked(Fish fish) {
             window.getSounds().play("reel");
+        }
+
+        @Override
+        public void onShock(boolean useful) {
+            window.getSounds().play(useful ? "shock" : "shock_fail");
         }
 
         @Override

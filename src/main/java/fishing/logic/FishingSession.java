@@ -81,13 +81,20 @@ public class FishingSession {
         }
         mouseHeld = true;
         switch (phase) {
-            case READY -> startCharging();
-            case WAITING -> reelInEmpty();
-            case BITE -> hookFish();
-            case LOST -> reset();
-            default -> {
+            case READY:
+                startCharging();
+                break;
+            case WAITING:
+                reelInEmpty();
+                break;
+            case BITE:
+                hookFish();
+                break;
+            case LOST:
+                reset();
+                break;
+            default:
                 // CHARGING and FIGHTING read mouseHeld in update(); CAUGHT is dismissed by the button.
-            }
         }
     }
 
@@ -121,13 +128,20 @@ public class FishingSession {
             lineTime += dt;
         }
         switch (phase) {
-            case CHARGING -> castMeter.update(dt);
-            case WAITING -> updateWaiting(dt);
-            case BITE -> updateBite(dt);
-            case FIGHTING -> updateFight(dt);
-            default -> {
+            case CHARGING:
+                castMeter.update(dt);
+                break;
+            case WAITING:
+                updateWaiting(dt);
+                break;
+            case BITE:
+                updateBite(dt);
+                break;
+            case FIGHTING:
+                updateFight(dt);
+                break;
+            default:
                 // READY, CAUGHT and LOST wait for input
-            }
         }
     }
 
@@ -255,6 +269,9 @@ public class FishingSession {
             message = useful
                     ? "Shock! The catch meter jumps up."
                     : "The shock was wasted: the fish was outside the catch zone.";
+            for (FishingEventListener listener : listeners) {
+                listener.onShock(useful);
+            }
         } else if (minigame.getShockCooldown() > 0) {
             message = "The shock is still recharging.";
         }

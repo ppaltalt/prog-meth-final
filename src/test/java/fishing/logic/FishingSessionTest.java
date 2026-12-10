@@ -261,8 +261,8 @@ class FishingSessionTest {
         assertFalse(session.wasLastCatchDoubled(), "no bonus without a perfect cast");
         assertTrue(events.contains("caught"));
 
-        click();
-        //assertEquals(FishingPhase.READY, session.getPhase());
+        session.confirmCatch();
+        assertEquals(FishingPhase.READY, session.getPhase());
     }
 
     @Test

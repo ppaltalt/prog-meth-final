@@ -118,12 +118,17 @@ public class CollectionScreen extends GameScreen {
     }
 
     private static int rarityOrder(Rarity rarity) {
-        return switch (rarity) {
-            case COMMON -> 0;
-            case RARE -> 1;
-            case SUPER_RARE -> 2;
-            case SSR -> 3;
+        switch (rarity) {
+            case COMMON:
+                return 0;
+            case RARE:
+                return 1;
+            case SUPER_RARE:
+                return 2;
+            case SSR:
+                return 3;
         };
+        return 0;
     }
 
     /** Earliest active period, used for sorting: Day < Afternoon < Night. */

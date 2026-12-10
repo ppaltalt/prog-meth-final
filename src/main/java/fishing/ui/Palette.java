@@ -46,12 +46,13 @@ public final class Palette {
      * @return its colour, used for borders, labels and placeholder fish
      */
     public static Color rarityColor(Rarity rarity) {
-        return switch (rarity) {
-            case COMMON -> new Color(190, 190, 190);
-            case RARE -> new Color(80, 160, 255);
-            case SUPER_RARE -> new Color(190, 110, 255);
-            case SSR -> new Color(255, 200, 40);
+        switch (rarity) {
+            case COMMON: return new Color(190, 190, 190);
+            case RARE: return new Color(80, 160, 255);
+            case SUPER_RARE: return new Color(190, 110, 255);
+            case SSR: return new Color(220, 60, 60);
         };
+        return new Color(190, 190, 190);
     }
 
     /**
@@ -59,11 +60,12 @@ public final class Palette {
      * @return the sky colour for it
      */
     public static Color skyColor(TimeOfDay time) {
-        return switch (time) {
-            case DAY -> new Color(120, 195, 240);
-            case AFTERNOON -> new Color(250, 175, 110);
-            case NIGHT -> new Color(18, 22, 55);
+        switch (time) {
+            case DAY: return new Color(120, 195, 240);
+            case AFTERNOON: return new Color(250, 175, 110);
+            case NIGHT: return new Color(18, 22, 55);
         };
+        return new Color(120, 195, 240);
     }
 
     /**
@@ -71,10 +73,11 @@ public final class Palette {
      * @return the water colour for it
      */
     public static Color waterColor(TimeOfDay time) {
-        return switch (time) {
-            case DAY -> new Color(35, 115, 175);
-            case AFTERNOON -> new Color(55, 105, 150);
-            case NIGHT -> new Color(10, 20, 50);
+        switch (time) {
+            case DAY: return new Color(35, 115, 175);
+            case AFTERNOON: return new Color(55, 105, 150);
+            case NIGHT: return new Color(10, 20, 50);
         };
+        return new Color(35, 115, 175);
     }
 }
