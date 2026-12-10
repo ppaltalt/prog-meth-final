@@ -5,7 +5,7 @@ import java.util.Random;
 /**
  * The fish rests, then sprints to the far end of the track, then rests again.
  */
-public class DartingBehavior implements FishBehavior {
+public class DartingBehavior extends FishBehavior {
 
     private static final double NOT_DARTING = -1;
 

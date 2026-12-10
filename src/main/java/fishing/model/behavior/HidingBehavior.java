@@ -5,7 +5,7 @@ package fishing.model.behavior;
  * over {@link #FADE_SECONDS} instead of the opacity snapping between visible and hidden, and the
  * fish is completely invisible while it is hidden.
  */
-public class HidingBehavior implements FishBehavior, FishAppearance {
+public class HidingBehavior extends FishBehavior implements FishAppearance {
 
     /** Opacity while the fish is hidden. */
     public static final double HIDDEN_OPACITY = 0.0;

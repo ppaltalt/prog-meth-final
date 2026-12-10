@@ -3,7 +3,7 @@ package fishing.model.behavior;
 /**
  * Smooth up-and-down wave. Every fish should have one so it never sits still.
  */
-public class BobbingBehavior implements FishBehavior {
+public class BobbingBehavior extends FishBehavior {
 
     private final double amplitude;
     private final double periodSeconds;

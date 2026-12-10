@@ -10,8 +10,8 @@ package fishing.model.behavior;
  * Behaviour objects keep their own timers, so each fight gets new ones from
  * {@link fishing.model.fish.Fish#createBehaviors(java.util.Random)}.
  */
-@FunctionalInterface
-public interface FishBehavior {
+// @FunctionalInterface
+public abstract class FishBehavior {
 
     /**
      * Moves the fish for one frame.
@@ -20,5 +20,5 @@ public interface FishBehavior {
      * @param position the fish's position on the track, 0.0 (bottom) to 1.0 (top)
      * @return how far this behaviour moves the fish; positive is up
      */
-    double move(double dt, double position);
+    abstract public double move(double dt, double position);
 }

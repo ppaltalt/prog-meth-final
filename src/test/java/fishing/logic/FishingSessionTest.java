@@ -8,6 +8,7 @@ import fishing.model.TimeOfDay;
 import fishing.model.bait.BlueBait;
 import fishing.model.bait.NormalBait;
 import fishing.model.fish.Fish;
+import fishing.model.behavior.FishBehavior;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,12 @@ class FishingSessionTest {
 
     @BeforeEach
     void setUp() {
-        TestFish easyFish = new TestFish("Easy", Rarity.COMMON, List.of((dt, position) -> 0.1 - position));
+        TestFish easyFish = new TestFish("Easy", Rarity.COMMON, List.of(new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 0.1 - position;
+            }
+        }));
         state = newState(new FishCatalog(List.of(easyFish)));
         session = newSession(state);
     }
@@ -217,7 +223,12 @@ class FishingSessionTest {
 
     @Test
     void aFishBitesWithinTheLongestWaitAndUsesTheBait() {
-        TestFish rareFish = new TestFish("Rare easy", Rarity.RARE, List.of((dt, position) -> 0.1 - position));
+        TestFish rareFish = new TestFish("Rare easy", Rarity.RARE, List.of(new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 0.1 - position;
+            }
+        }));
         state = newState(new FishCatalog(List.of(rareFish)));
         session = newSession(state);
         state.getPlayer().getInventory().add(new BlueBait(), 1);
@@ -301,7 +312,12 @@ class FishingSessionTest {
 
     @Test
     void shockingOutsideTheZoneIsWasted() {
-        TestFish runner = new TestFish("Runner", Rarity.COMMON, List.of((dt, position) -> 1.0));
+        TestFish runner = new TestFish("Runner", Rarity.COMMON, List.of(new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 1.0;
+            }
+        }));
         state = newState(new FishCatalog(List.of(runner)));
         session = newSession(state);
         cast();

@@ -6,7 +6,7 @@ import java.util.Random;
  * Every so often the fish jumps suddenly up or down. Jumps lean toward the middle of the track
  * so the fish doesn't get stuck at an edge.
  */
-public class JoltingBehavior implements FishBehavior {
+public class JoltingBehavior extends FishBehavior {
 
     private final double strength;
     private final double minInterval;

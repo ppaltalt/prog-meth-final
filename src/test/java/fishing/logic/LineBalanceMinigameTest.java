@@ -17,7 +17,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LineBalanceMinigameTest {
 
     private static final double DT = 0.016;
-    private static final FishBehavior STAY_LOW = (dt, position) -> 0.1 - position;
+    private static final FishBehavior STAY_LOW = new FishBehavior() {
+        @Override
+        public double move(double dt, double position) {
+            return 0.1 - position;
+        }
+    };
 
     private static LineBalanceMinigame fight(Rarity rarity, FishBehavior... behaviors) {
         return new LineBalanceMinigame(new TestFish("Test", rarity), List.of(behaviors));
@@ -57,7 +62,12 @@ class LineBalanceMinigameTest {
 
     @Test
     void anEmptyMeterDoesNotLoseTheFish() {
-        FishBehavior swimToTop = (dt, position) -> 1.0;
+        FishBehavior swimToTop = new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 1.0;
+            }
+        };
         LineBalanceMinigame minigame = fight(Rarity.COMMON, swimToTop);
         assertEquals(MinigameResult.IN_PROGRESS, runFor(minigame, 5, false));
         assertEquals(0.0, minigame.getProgress());
@@ -66,7 +76,12 @@ class LineBalanceMinigameTest {
 
     @Test
     void runningOutOfTimeLosesTheFish() {
-        FishBehavior swimToTop = (dt, position) -> 1.0;
+        FishBehavior swimToTop = new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 1.0;
+            }
+        };
         LineBalanceMinigame minigame = fight(Rarity.COMMON, swimToTop);
         assertEquals(MinigameResult.ESCAPED, runFor(minigame, LineBalanceMinigame.FIGHT_SECONDS + 1, false));
         assertEquals(0.0, minigame.getProgress());
@@ -84,7 +99,12 @@ class LineBalanceMinigameTest {
 
     @Test
     void barStaysOnTheTrackWhateverThePlayerDoes() {
-        LineBalanceMinigame minigame = fight(Rarity.SSR, (dt, position) -> 0);
+        LineBalanceMinigame minigame = fight(Rarity.SSR, new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 0;
+            }
+        });
         Random input = new Random(7);
         double half = minigame.getBarSize() / 2;
         for (int i = 0; i < 1000; i++) {
@@ -96,7 +116,12 @@ class LineBalanceMinigameTest {
 
     @Test
     void finishedFightDoesNotChange() {
-        LineBalanceMinigame minigame = fight(Rarity.COMMON, (dt, position) -> 1.0);
+        LineBalanceMinigame minigame = fight(Rarity.COMMON, new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 1.0;
+            }
+        });
         runFor(minigame, LineBalanceMinigame.FIGHT_SECONDS + 1, false);
         double bar = minigame.getBarPosition();
         assertEquals(MinigameResult.ESCAPED, minigame.update(DT, true));
@@ -105,7 +130,12 @@ class LineBalanceMinigameTest {
 
     @Test
     void reportsHowFarTheFishMoved() {
-        LineBalanceMinigame minigame = fight(Rarity.COMMON, (dt, position) -> 0.2);
+        LineBalanceMinigame minigame = fight(Rarity.COMMON, new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 0.2;
+            }
+        });
         minigame.update(DT, false);
         assertEquals(0.2, minigame.getLastFishMove(), 1e-9);
     }
@@ -143,7 +173,12 @@ class LineBalanceMinigameTest {
 
     @Test
     void shockingOutsideTheBarIsWastedAndStartsTheCooldown() {
-        FishBehavior swimToTop = (dt, position) -> 1.0;
+        FishBehavior swimToTop = new FishBehavior() {
+            @Override
+            public double move(double dt, double position) {
+                return 1.0;
+            }
+        };
         LineBalanceMinigame minigame = fight(Rarity.COMMON, swimToTop);
         minigame.update(DT, false);
         assertFalse(minigame.isFishInBar());

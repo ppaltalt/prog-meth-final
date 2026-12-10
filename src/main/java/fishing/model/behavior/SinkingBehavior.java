@@ -5,7 +5,7 @@ import java.util.Random;
 /**
  * The fish slowly sinks. When it reaches the bottom it swims quickly back up to a random height.
  */
-public class SinkingBehavior implements FishBehavior {
+public class SinkingBehavior extends FishBehavior {
 
     /** Positions at or below this count as the bottom. */
     public static final double BOTTOM = 0.05;

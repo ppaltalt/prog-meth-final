@@ -8,7 +8,7 @@ import java.util.Random;
  * The fish creates ghostly clones of itself. Each clone bobs on its own and fades in and out
  * on its own cycle, so the real fish is the only one that stays steady and fully visible.
  */
-public class TrickingBehavior implements FishBehavior, FishAppearance {
+public class TrickingBehavior extends FishBehavior implements FishAppearance {
 
     /** Opacity a clone reaches while it is fully shown. */
     public static final double CLONE_OPACITY = 0.75;
