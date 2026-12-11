@@ -1,75 +1,73 @@
 package fishing.model;
 
-import fishing.model.bait.BlueBait;
 import fishing.model.bait.NormalBait;
+import fishing.model.bait.BlueBait;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlayerTest {
-
     @Test
     void startsWithPointsAndNormalBait() {
         Player player = new Player(50);
         assertEquals(50, player.getPoints());
-        assertEquals(new NormalBait(), player.getEquippedBait());
+        assertTrue(player.getEquippedBait() instanceof NormalBait);
     }
 
     @Test
-    void cannotStartWithNegativePoints() {
+    void cantStartWithNegativePoints() {
         assertThrows(IllegalArgumentException.class, () -> new Player(-1));
     }
 
     @Test
-    void earnAndSpendChangePoints() throws NotEnoughPointsException {
+    void addAndSpendPoints() throws NotEnoughPointsException {
         Player player = new Player(0);
-        player.earn(120);
-        player.spend(100);
+        player.addPoints(120);
+        player.spendPoints(100);
         assertEquals(20, player.getPoints());
     }
 
     @Test
     void spendingTooMuchThrowsAndKeepsPoints() {
         Player player = new Player(40);
-        NotEnoughPointsException e = assertThrows(NotEnoughPointsException.class, () -> player.spend(100));
-        assertEquals(100, e.getNeeded());
-        assertEquals(40, e.getAvailable());
+        assertThrows(NotEnoughPointsException.class, () -> player.spendPoints(100));
         assertEquals(40, player.getPoints());
     }
 
     @Test
-    void negativeAmountsAreRejected() {
+    void negativeAmountsNotAllowed() {
         Player player = new Player(10);
-        assertThrows(IllegalArgumentException.class, () -> player.earn(-5));
-        assertThrows(IllegalArgumentException.class, () -> player.spend(-5));
+        assertThrows(IllegalArgumentException.class, () -> player.addPoints(-5));
+        assertThrows(IllegalArgumentException.class, () -> player.spendPoints(-5));
     }
 
     @Test
-    void cannotEquipBaitYouDoNotHave() {
+    void cantEquipBaitYouDontHave() {
         Player player = new Player(0);
         assertThrows(IllegalStateException.class, () -> player.equipBait(new BlueBait()));
     }
 
     @Test
-    void usingTheLastLimitedBaitSwitchesBackToNormalBait() {
+    void usingLastBaitGoesBackToNormalBait() {
         Player player = new Player(0);
-        player.getInventory().add(new BlueBait(), 2);
+        player.getInventory().addBait(new BlueBait(), 2);
         player.equipBait(new BlueBait());
 
-        player.consumeEquippedBait();
+        player.useEquippedBait();
         assertEquals(1, player.getInventory().getCount(new BlueBait()));
-        assertEquals(new BlueBait(), player.getEquippedBait());
+        assertTrue(player.getEquippedBait() instanceof BlueBait);
 
-        player.consumeEquippedBait();
+        player.useEquippedBait();
         assertEquals(0, player.getInventory().getCount(new BlueBait()));
-        assertEquals(new NormalBait(), player.getEquippedBait());
+        assertTrue(player.getEquippedBait() instanceof NormalBait);
     }
 
     @Test
-    void normalBaitIsNeverUsedUp() {
+    void normalBaitNeverRunsOut() {
         Player player = new Player(0);
-        player.consumeEquippedBait();
-        assertEquals(new NormalBait(), player.getEquippedBait());
+        player.useEquippedBait();
+        assertTrue(player.getEquippedBait() instanceof NormalBait);
     }
 }

@@ -5,30 +5,24 @@ import fishing.model.TimeOfDay;
 import fishing.model.bait.Bait;
 import fishing.model.fish.Fish;
 
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
+import java.util.ArrayList;
 import java.util.Random;
 
 /**
- * Decides which fish bites, in two steps.
- * <ol>
- *   <li>Pick a rarity. The bait's own probability table says how likely each rarity is; a rarity
- *       with no fish that can bite right now is skipped and the remaining chances are scaled back
- *       up so they still add to 1.</li>
- *   <li>Pick one fish of that rarity, evenly, from the fish that are active at this time of day
- *       and can bite this bait.</li>
- * </ol>
+ * Chooses which fish takes the bait. This happens in two steps:
+ * first a rarity is picked using the bait's rarity table, then one fish of that rarity
+ * is picked from the fish that bite in this time period. If a rarity has no fish in this
+ * time period it is skipped, and the other chances are scaled up so they still add up to 1.
  */
 public class CatchPicker {
-
-    private final FishCatalog catalog;
-    private final Random random;
+    private FishCatalog catalog;
+    private Random random;
 
     /**
-     * @param catalog the fish in the game
-     * @param random source of randomness; pass a seeded one in tests
+     * Creates a catch picker.
+     *
+     * @param catalog all the fish in the game
+     * @param random random number generator
      */
     public CatchPicker(FishCatalog catalog, Random random) {
         this.catalog = catalog;
@@ -36,73 +30,85 @@ public class CatchPicker {
     }
 
     /**
-     * Works out the chance of each rarity biting right now.
+     * Picks the fish that takes the bait.
      *
      * @param bait the bait on the hook
-     * @param time the time of day
-     * @return each rarity that can bite with its chance, 0.0 to 1.0; the chances add up to 1.
-     *         Empty if nothing can bite.
-     */
-    public Map<Rarity, Double> getRarityChances(Bait bait, TimeOfDay time) {
-        Map<Rarity, Double> weights = new EnumMap<>(Rarity.class);
-        double total = 0;
-        for (Rarity rarity : Rarity.values()) {
-            double chance = bait.getChance(rarity);
-            if (chance <= 0 || getCandidates(bait, time, rarity).isEmpty()) {
-                continue;
-            }
-            weights.put(rarity, chance);
-            total += chance;
-        }
-        if (total == 0) {
-            return Collections.emptyMap();
-        }
-        for (Map.Entry<Rarity, Double> entry : weights.entrySet()) {
-            entry.setValue(entry.getValue() / total);
-        }
-        return Collections.unmodifiableMap(weights);
-    }
-
-    /**
-     * Picks the fish that bites.
-     *
-     * @param bait the bait on the hook
-     * @param time the time of day when the fish bites
-     * @return the fish, or null if no fish can bite this bait at this time
+     * @param time the time period
+     * @return the fish, or null if no fish can bite right now
      */
     public Fish pickFish(Bait bait, TimeOfDay time) {
-        Map<Rarity, Double> chances = getRarityChances(bait, time);
-        if (chances.isEmpty()) {
+        Rarity rarity = pickRarity(bait, time);
+        if (rarity == null) {
             return null;
         }
-        Rarity chosen = pickRarity(chances);
-        List<Fish> candidates = getCandidates(bait, time, chosen);
-        return candidates.get(random.nextInt(candidates.size()));
+        ArrayList<Fish> options = getPossibleFish(bait, time, rarity);
+        return options.get(random.nextInt(options.size()));
     }
 
     /**
+     * Gets the chance that a rarity is picked, after skipping rarities that have no fish right now.
+     *
+     * @param rarity the rarity to check
      * @param bait the bait on the hook
-     * @param time the time of day
-     * @param rarity a rarity
-     * @return the fish of that rarity that are active now and can bite this bait
+     * @param time the time period
+     * @return the chance from 0.0 to 1.0, or 0 if no fish of that rarity can bite
      */
-    public List<Fish> getCandidates(Bait bait, TimeOfDay time, Rarity rarity) {
-        return catalog.getAllFish().stream()
-                .filter(fish -> fish.getRarity() == rarity)
-                .filter(fish -> fish.isActiveAt(time))
-                .filter(bait::canAttract)
-                .toList();
+    public double getChance(Rarity rarity, Bait bait, TimeOfDay time) {
+        double total = getTotalWeight(bait, time);
+        if (total == 0) {
+            return 0;
+        }
+        return getWeight(rarity, bait, time) / total;
     }
 
-    private Rarity pickRarity(Map<Rarity, Double> chances) {
-        double roll = random.nextDouble();
-        double cumulative = 0;
+    /**
+     * Gets all the fish of one rarity that bite in this time period and can bite this bait.
+     *
+     * @param bait the bait on the hook
+     * @param time the time period
+     * @param rarity the rarity
+     * @return the matching fish (can be empty)
+     */
+    public ArrayList<Fish> getPossibleFish(Bait bait, TimeOfDay time, Rarity rarity) {
+        ArrayList<Fish> result = new ArrayList<>();
+        for (Fish fish : catalog.getAllFish()) {
+            if (fish.getRarity() == rarity && fish.isActiveAt(time) && bait.canAttract(fish)) {
+                result.add(fish);
+            }
+        }
+        return result;
+    }
+
+    private double getWeight(Rarity rarity, Bait bait, TimeOfDay time) {
+        if (getPossibleFish(bait, time, rarity).isEmpty()) {
+            return 0;
+        }
+        return bait.getChance(rarity);
+    }
+
+    private double getTotalWeight(Bait bait, TimeOfDay time) {
+        double total = 0;
+        for (Rarity rarity : Rarity.values()) {
+            total += getWeight(rarity, bait, time);
+        }
+        return total;
+    }
+
+    private Rarity pickRarity(Bait bait, TimeOfDay time) {
+        double total = getTotalWeight(bait, time);
+        if (total == 0) {
+            return null;
+        }
+        double roll = random.nextDouble() * total;
         Rarity last = null;
-        for (Map.Entry<Rarity, Double> entry : chances.entrySet()) {
-            cumulative += entry.getValue();
-            last = entry.getKey();
-            if (roll < cumulative) {
-                return last;
+        for (Rarity rarity : Rarity.values()) {
+            double weight = getWeight(rarity, bait, time);
+            if (weight > 0) {
+                last = rarity;
+                if (roll < weight) {
+                    return rarity;
+                }
+                roll -= weight;
             }
         }
         return last;

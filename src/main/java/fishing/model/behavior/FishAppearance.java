@@ -1,26 +1,24 @@
 package fishing.model.behavior;
 
-import java.util.List;
+import java.util.ArrayList;
 
 /**
- * Extra visual state a behaviour can add to a fish, such as clones or blinking.
- * The minigame asks every behaviour that implements this interface for the fish's opacity and
- * for any ghost copies to draw.
+ * A behaviour that changes how the fish looks in the minigame, not only where it is.
+ * The minigame asks every behaviour that implements this for the fish's opacity and
+ * for any clones to draw.
  */
 public interface FishAppearance {
+    /**
+     * Gets how see-through the real fish is.
+     *
+     * @return the opacity, 0.0 (invisible) to 1.0 (fully visible)
+     */
+    double getOpacity();
 
     /**
-     * @return how opaque the real fish is, 0.0 (invisible) to 1.0 (fully visible)
+     * Gets the clones to draw next to the real fish.
+     *
+     * @return the clones, or an empty list if there are none
      */
-    default double getOpacity() {
-        return 1.0;
-    }
-
-    /**
-     * @return ghost copies to draw, each with its own offset from the real fish and opacity;
-     *         empty when there are none
-     */
-    default List<GhostClone> getGhostClones() {
-        return List.of();
-    }
+    ArrayList<GhostClone> getGhostClones();
 }

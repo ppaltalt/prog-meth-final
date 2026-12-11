@@ -1,24 +1,17 @@
 package fishing.model.behavior;
 
 /**
- * One way a fish moves during the line-balance minigame.
- * <p>
- * A fish has one or more behaviours. Every frame the minigame asks each behaviour how far it moves
- * the fish and adds the answers up, so combining behaviours makes new movement patterns without new code.
- * Track positions run from 0.0 (bottom) to 1.0 (top).
- * <p>
- * Behaviour objects keep their own timers, so each fight gets new ones from
- * {@link fishing.model.fish.Fish#createBehaviors(java.util.Random)}.
+ * A way a fish can move in the minigame. A fish can have more than one behaviour,
+ * and the minigame adds all their moves together every frame.
+ * Positions go from 0.0 (bottom of the bar) to 1.0 (top).
  */
-// @FunctionalInterface
-public abstract class FishBehavior {
-
+public interface FishBehavior {
     /**
-     * Moves the fish for one frame.
+     * Works out how far the fish moves this frame.
      *
-     * @param dt seconds since the last frame, already sped up for the fish's rarity
-     * @param position the fish's position on the track, 0.0 (bottom) to 1.0 (top)
-     * @return how far this behaviour moves the fish; positive is up
+     * @param dt time since the last frame in seconds
+     * @param position where the fish is now, 0.0 to 1.0
+     * @return how much to move the fish (positive is up)
      */
-    abstract public double move(double dt, double position);
+    double move(double dt, double position);
 }

@@ -3,73 +3,64 @@ package fishing.util;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
-import javax.sound.sampled.LineUnavailableException;
-import javax.sound.sampled.UnsupportedAudioFileException;
-import java.io.IOException;
 import java.net.URL;
 import java.util.HashMap;
-import java.util.Map;
 
 /**
- * Plays the game's sound effects from resources/sounds. A sound called "splash" is read from
- * resources/sounds/splash.wav. A missing file or a computer with no sound device is not an error:
- * the sound is just skipped.
+ * Plays the sound effects from the sounds folder in resources.
+ * If a sound can't be played (missing file or no speakers) the game just keeps going.
  */
 public class SoundManager {
-
-    private static final String SOUND_FOLDER = "/sounds/";
-
-    private final Map<String, Clip> clips = new HashMap<>();
-    private boolean muted;
+    private HashMap<String, Clip> clips = new HashMap<>();
 
     /**
-     * Plays a sound from the start.
+     * Creates a sound manager with no sounds loaded yet.
+     */
+    public SoundManager() {
+    }
+
+    /**
+     * Plays a sound from the beginning.
      *
-     * @param name the file name without ".wav", such as "splash"
+     * @param name the file name without ".wav", like "splash"
      */
     public void play(String name) {
-        if (muted) {
-            return;
-        }
-        Clip clip = getClip(name);
-        if (clip == null) {
-            return;
-        }
-        clip.stop();
-        clip.setFramePosition(0);
-        clip.start();
-    }
-
-    /** @param muted true to turn all sounds off */
-    public void setMuted(boolean muted) {
-        this.muted = muted;
-    }
-
-    /** @return true if sounds are off */
-    public boolean isMuted() {
-        return muted;
-    }
-
-    private Clip getClip(String name) {
         if (!clips.containsKey(name)) {
             clips.put(name, load(name));
         }
-        return clips.get(name);
+        Clip clip = clips.get(name);
+        if (clip != null) {
+            clip.stop();
+            clip.setFramePosition(0);
+            clip.start();
+        }
+    }
+
+    /**
+     * Closes all the sounds. Called when the game shuts down.
+     */
+    public void close() {
+        for (Clip clip : clips.values()) {
+            if (clip != null) {
+                clip.close();
+            }
+        }
+        clips.clear();
     }
 
     private Clip load(String name) {
-        URL url = SoundManager.class.getResource(SOUND_FOLDER + name + ".wav");
+        URL url = getClass().getResource("/sounds/" + name + ".wav");
         if (url == null) {
-            System.err.println("Sound not found: " + name + ".wav");
+            System.out.println("Missing sound: " + name + ".wav");
             return null;
         }
-        try (AudioInputStream input = AudioSystem.getAudioInputStream(url)) {
+        try {
+            AudioInputStream audio = AudioSystem.getAudioInputStream(url);
             Clip clip = AudioSystem.getClip();
-            clip.open(input);
+            clip.open(audio);
             return clip;
-        } catch (UnsupportedAudioFileException | IOException | LineUnavailableException
-                 | IllegalArgumentException e) {
-            System.err.println("Could not play " + name + ".wav: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("Could not play " + name + ".wav: " + e.getMessage());
             return null;
         }
     }

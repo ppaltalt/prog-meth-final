@@ -5,27 +5,30 @@ import fishing.model.TimeOfDay;
 import fishing.model.behavior.FishBehavior;
 import fishing.model.fish.Fish;
 
-import java.util.List;
+import java.util.ArrayList;
 import java.util.Random;
 
 /**
- * A fish for tests, with whatever rarity, times and behaviours a test needs.
+ * A fake fish for the tests. We can give it any rarity, time period and behaviours we want.
  */
-public final class TestFish extends Fish {
+public class TestFish extends Fish {
+    private ArrayList<FishBehavior> behaviors = new ArrayList<>();
 
-    private final List<FishBehavior> behaviors;
-
-    public TestFish(String name, Rarity rarity, TimeOfDay... activeTimes) {
-        this(name, rarity, List.of(), activeTimes);
+    public TestFish(String name, Rarity rarity) {
+        this(name, rarity, TimeOfDay.DAY);
     }
 
-    public TestFish(String name, Rarity rarity, List<FishBehavior> behaviors, TimeOfDay... activeTimes) {
-        super(name, rarity, "test.png", "A test fish.", activeTimes);
+    public TestFish(String name, Rarity rarity, TimeOfDay time) {
+        super(name, rarity, "test.png", time, "A test fish.");
+    }
+
+    public TestFish(String name, Rarity rarity, ArrayList<FishBehavior> behaviors) {
+        this(name, rarity, TimeOfDay.DAY);
         this.behaviors = behaviors;
     }
 
     @Override
-    public List<FishBehavior> createBehaviors(Random random) {
+    public ArrayList<FishBehavior> createBehaviors(Random random) {
         return behaviors;
     }
 }

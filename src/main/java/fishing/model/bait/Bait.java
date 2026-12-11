@@ -3,82 +3,73 @@ package fishing.model.bait;
 import fishing.model.Rarity;
 import fishing.model.fish.Fish;
 
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Map;
-
 /**
- * A bait the player can put on the hook. Each kind of bait has its own table of how likely
- * each rarity is to bite it.
- * <p>
- * Two bait objects of the same class are equal, so the inventory counts them together.
+ * Base class for all baits. Each bait has a table with the chance of each rarity
+ * biting it (the chances add up to 1). The subclasses fill in the table and decide
+ * if the bait is unlimited.
  */
 public abstract class Bait {
-
-    private final String name;
-    private final Map<Rarity, Double> rarityChances;
+    private String name;
+    private double[] chances;
 
     /**
-     * @param name the name shown to the player
-     * @param rarityChances the chance of each rarity biting; must add up to 1
+     * Only subclasses can call this, since a plain "Bait" doesn't make sense.
+     *
+     * @param name the bait's name
+     * @param chances the chance of each rarity, in the order COMMON, RARE, SUPER_RARE, SSR
      */
-    protected Bait(String name, Map<Rarity, Double> rarityChances) {
-        if (rarityChances.isEmpty()) {
-            throw new IllegalArgumentException("A bait must attract at least one rarity");
+    protected Bait(String name, double[] chances) {
+        if (chances.length != Rarity.values().length) {
+            throw new IllegalArgumentException("A bait needs one chance for each rarity");
         }
         double total = 0;
-        for (double chance : rarityChances.values()) {
-            if (chance < 0 || chance > 1) {
-                throw new IllegalArgumentException("A rarity chance must be between 0 and 1");
+        for (int i = 0; i < chances.length; i++) {
+            if (chances[i] < 0 || chances[i] > 1) {
+                throw new IllegalArgumentException("A chance must be between 0 and 1");
             }
-            total += chance;
+            total += chances[i];
         }
-        if (Math.abs(total - 1.0) > 1e-9) {
-            throw new IllegalArgumentException("The rarity chances of a bait must add up to 1");
+        if (Math.abs(total - 1.0) > 0.000001) {
+            throw new IllegalArgumentException("The chances of a bait must add up to 1");
         }
         this.name = name;
-        this.rarityChances = Collections.unmodifiableMap(new EnumMap<>(rarityChances));
-    }
-
-    /** @return the name shown to the player */
-    public String getName() {
-        return name;
+        this.chances = chances;
     }
 
     /**
-     * @param rarity a rarity
-     * @return the chance, 0.0 to 1.0, that this bait attracts that rarity
+     * Gets the chance that a fish of this rarity bites this bait.
+     *
+     * @param rarity the rarity
+     * @return the chance, from 0.0 to 1.0
      */
     public double getChance(Rarity rarity) {
-        return rarityChances.getOrDefault(rarity, 0.0);
-    }
-
-    /** @return every rarity this bait can attract with its chance; read-only */
-    public Map<Rarity, Double> getRarityChances() {
-        return rarityChances;
+        return chances[rarity.ordinal()];
     }
 
     /**
-     * Checks whether a fish can bite this bait. Subclasses may add rules on top of the rarity check.
+     * Checks if a fish can bite this bait. A fish can bite if its rarity has a chance above 0.
      *
-     * @param fish a fish
-     * @return true if the fish can bite
+     * @param fish the fish to check
+     * @return true if the fish can bite this bait
      */
     public boolean canAttract(Fish fish) {
         return getChance(fish.getRarity()) > 0;
     }
 
-    /** @return true if this bait never runs out */
+    /**
+     * Tells if this bait never runs out.
+     *
+     * @return true if the bait is unlimited
+     */
     public abstract boolean isUnlimited();
 
-    @Override
-    public boolean equals(Object other) {
-        return other != null && getClass() == other.getClass();
-    }
-
-    @Override
-    public int hashCode() {
-        return getClass().hashCode();
+    /**
+     * Gets the bait's name.
+     *
+     * @return the name
+     */
+    public String getName() {
+        return name;
     }
 
     @Override

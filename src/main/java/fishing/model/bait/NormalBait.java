@@ -1,20 +1,15 @@
 package fishing.model.bait;
 
-import fishing.model.Rarity;
-
-import java.util.Map;
-
 /**
- * Free, unlimited bait. Mostly catches Common fish, sometimes Rare, and very rarely SR.
+ * The free starting bait. It never runs out. Catches Common and Rare fish,
+ * with a very small chance of a Super Rare.
  */
 public class NormalBait extends Bait {
-
-    /** Creates a normal bait. */
+    /**
+     * Creates a normal bait.
+     */
     public NormalBait() {
-        super("Normal Bait", Map.of(
-                Rarity.COMMON, 0.66,
-                Rarity.RARE, 0.33,
-                Rarity.SUPER_RARE, 0.01));
+        super("Normal Bait", new double[] {0.66, 0.33, 0.01, 0});
     }
 
     @Override

@@ -1,60 +1,119 @@
 package fishing.ui;
 
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import java.awt.Font;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
 
 /**
- * One screen of the game, such as the menu or the shop. The window shows one screen at a time
- * and tells it when it is shown and hidden.
+ * Base class for all the screens (menu, fishing, shop, collection).
+ * The window calls onEnter() when a screen is shown and onExit() when it's hidden,
+ * and sends it the keys that are pressed.
  */
-public abstract class GameScreen extends JPanel {
-
-    /** The window this screen belongs to. Subclasses use it to reach the game state and switch screens. */
-    protected final GameWindow window;
+public abstract class GameScreen extends StackPane {
+    /** The window this screen is in. Used to get the game state and change screens. */
+    protected GameWindow window;
 
     /**
-     * @param window the window this screen belongs to
+     * Creates a screen.
+     *
+     * @param window the game window
      */
     protected GameScreen(GameWindow window) {
         this.window = window;
     }
 
-    /** Called each time this screen is shown. By default it refreshes what the screen displays. */
-    public void onEnter() {
-        refresh();
-    }
+    /**
+     * Called every time the screen is shown. Screens update their labels here.
+     */
+    public abstract void onEnter();
 
-    /** Called when the game leaves this screen. Stop timers here. */
+    /**
+     * Called when the screen is hidden. Does nothing unless a screen overrides it.
+     */
     public void onExit() {
     }
 
-    /** Updates what the screen shows from the game state, such as points and bait counts. */
-    protected abstract void refresh();
+    /**
+     * Called when a key is pressed on this screen. ESC goes back unless a screen overrides it.
+     *
+     * @param key the key
+     */
+    public void keyPressed(KeyCode key) {
+        if (key == KeyCode.ESCAPE) {
+            window.goBack();
+        }
+    }
 
     /**
-     * @param text the label's text
-     * @param font the label's font
-     * @return a label in the game's text colour
+     * Called when a key is let go on this screen. Does nothing unless a screen overrides it.
+     *
+     * @param key the key
      */
-    protected JLabel createLabel(String text, Font font) {
-        JLabel label = new JLabel(text);
+    public void keyReleased(KeyCode key) {
+    }
+
+    /**
+     * Makes a white label.
+     *
+     * @param text the text
+     * @param font the font
+     * @return the label
+     */
+    protected Label makeLabel(String text, Font font) {
+        Label label = new Label(text);
         label.setFont(font);
-        label.setForeground(Palette.TEXT);
+        label.setTextFill(Palette.TEXT);
         return label;
     }
 
     /**
-     * @param text the button's text
-     * @param action what the button does
-     * @return a button that can't take keyboard focus, so SPACE never presses it
+     * Makes a button. The button can't get keyboard focus, otherwise SPACE would click it.
+     *
+     * @param text the button text
+     * @return the button
      */
-    protected JButton createButton(String text, Runnable action) {
-        JButton button = new JButton(text);
+    protected Button makeButton(String text) {
+        Button button = new Button(text);
         button.setFont(Palette.HEADING_FONT);
-        button.setFocusable(false);
-        button.addActionListener(event -> action.run());
+        button.setFocusTraversable(false);
         return button;
+    }
+
+    /**
+     * Makes a "Back" button that goes back to the screen we came from.
+     *
+     * @return the button
+     */
+    protected Button makeBackButton() {
+        Button button = makeButton("Back");
+        button.setOnAction(new BackHandler());
+        return button;
+    }
+
+    /**
+     * Makes a plain one colour background.
+     *
+     * @param color the colour
+     * @return the background
+     */
+    protected Background makeBackground(Color color) {
+        return new Background(new BackgroundFill(color, null, null));
+    }
+
+    /**
+     * Goes back to the last screen when the back button is clicked.
+     */
+    private class BackHandler implements EventHandler<ActionEvent> {
+        @Override
+        public void handle(ActionEvent e) {
+            window.goBack();
+        }
     }
 }

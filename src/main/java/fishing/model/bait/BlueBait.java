@@ -2,21 +2,19 @@ package fishing.model.bait;
 
 import fishing.model.Player;
 import fishing.model.Purchasable;
-import fishing.model.Rarity;
-
-import java.util.Map;
 
 /**
- * Bought in the shop. Currently free to buy. Always catches a Rare fish.
+ * Bait you buy in the shop for 100 points. It always catches a Rare fish.
  */
 public class BlueBait extends Bait implements Purchasable {
-
-    /** Price of one BlueBait, in points. */
+    /** How much one Blue Bait costs. */
     public static final int PRICE = 100;
 
-    /** Creates a blue bait. */
+    /**
+     * Creates a blue bait.
+     */
     public BlueBait() {
-        super("Blue Bait", Map.of(Rarity.RARE, 1.0));
+        super("Blue Bait", new double[] {0, 1, 0, 0});
     }
 
     @Override
@@ -30,7 +28,7 @@ public class BlueBait extends Bait implements Purchasable {
     }
 
     @Override
-    public void deliverTo(Player player, int quantity) {
-        player.getInventory().add(this, quantity);
+    public void giveTo(Player player, int amount) {
+        player.getInventory().addBait(this, amount);
     }
 }

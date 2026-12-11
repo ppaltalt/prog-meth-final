@@ -7,72 +7,45 @@ import fishing.model.bait.BlueBait;
 import fishing.model.bait.MegaBait;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShopTest {
-
     @Test
-    void buyingBlueBaitCostsOneHundred() throws NotEnoughPointsException {
-        Player player = new Player(250);
-        Shop.createDefault().buy(player, new BlueBait(), 1);
-        assertEquals(150,  player.getPoints());
-        assertEquals(1, player.getInventory().getCount(new BlueBait()));
+    void sellsBlueBaitAndMegaBait() {
+        Shop shop = new Shop();
+        assertEquals(2, shop.getItems().size());
+        assertTrue(shop.getItems().get(0) instanceof BlueBait);
+        assertTrue(shop.getItems().get(1) instanceof MegaBait);
     }
 
     @Test
-    void megaBaitCostsOneThousand() throws NotEnoughPointsException {
-        Player player = new Player(1600);
-        Shop.createDefault().buy(player, new MegaBait(), 1);
-        assertEquals(600, player.getPoints());
+    void buyingTakesPointsAndGivesBait() throws NotEnoughPointsException {
+        Shop shop = new Shop();
+        Player player = new Player(800);
+        shop.buy(player, new BlueBait(), 3);
+        assertEquals(500, player.getPoints());
+        shop.buy(player, new MegaBait(), 1);
+        assertEquals(0, player.getPoints());
+        assertEquals(3, player.getInventory().getCount(new BlueBait()));
         assertEquals(1, player.getInventory().getCount(new MegaBait()));
     }
 
     @Test
-    void notEnoughPointsChangesNothing() {
-        Player player = new Player(50);
-        assertThrows(NotEnoughPointsException.class, () -> Shop.createDefault().buy(player, new MegaBait(), 1));
-        assertEquals(50, player.getPoints());
+    void cantBuyWithoutEnoughPoints() {
+        Shop shop = new Shop();
+        Player player = new Player(499);
+        Purchasable mega = new MegaBait();
+        assertThrows(NotEnoughPointsException.class, () -> shop.buy(player, mega, 1));
+        assertEquals(499, player.getPoints());
         assertEquals(0, player.getInventory().getCount(new MegaBait()));
     }
 
     @Test
-    void quantityMustBePositive() {
-        Player player = new Player(500);
-        assertThrows(IllegalArgumentException.class, () -> Shop.createDefault().buy(player, new BlueBait(), 0));
-    }
-
-    @Test
-    void itemsNotInStockCannotBeBought() {
-        Player player = new Player(500);
-        Shop emptyShop = new Shop(List.of());
-        assertThrows(IllegalArgumentException.class, () -> emptyShop.buy(player, new BlueBait(), 1));
-    }
-
-    @Test
-    void shopSellsAnyPurchasable() throws NotEnoughPointsException {
-        int[] delivered = {0};
-        Purchasable hat = new Purchasable() {
-            @Override
-            public String getName() {
-                return "Hat";
-            }
-
-            @Override
-            public int getPrice() {
-                return 30;
-            }
-
-            @Override
-            public void deliverTo(Player player, int quantity) {
-                delivered[0] += quantity;
-            }
-        };
-        Player player = new Player(100);
-        new Shop(List.of(hat)).buy(player, hat, 3);
-        assertEquals(10, player.getPoints());
-        assertEquals(3, delivered[0]);
+    void amountMustBePositive() {
+        Shop shop = new Shop();
+        Player player = new Player(1000);
+        assertThrows(IllegalArgumentException.class, () -> shop.buy(player, new BlueBait(), 0));
     }
 }

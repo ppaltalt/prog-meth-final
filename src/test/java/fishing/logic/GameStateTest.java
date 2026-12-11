@@ -1,13 +1,13 @@
 package fishing.logic;
 
+import fishing.model.Rarity;
 import fishing.model.TimeOfDay;
 import fishing.model.bait.NormalBait;
 import fishing.model.fish.Fish;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalTime;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,72 +15,88 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GameStateTest {
-
     @Test
     void newGameStartsEmpty() {
-        GameState state = GameState.createNewGame();
-        assertEquals(GameState.STARTING_POINTS, state.getPlayer().getPoints());
-        assertEquals(new NormalBait(), state.getPlayer().getEquippedBait());
-        assertEquals(0, state.getCollection().getSpeciesCaught());
-        assertFalse(state.isCollectionComplete());
+        GameState game = new GameState();
+        assertEquals(0, game.getPlayer().getPoints());
+        assertTrue(game.getPlayer().getEquippedBait() instanceof NormalBait);
+        assertEquals(0, game.getCollection().getSpeciesCaught());
+        assertFalse(game.isCollectionComplete());
     }
 
     @Test
-    void collectionIsCompleteWhenEveryCollectibleFishIsCaught() {
-        GameState state = GameState.createNewGame();
-        for (Fish fish : state.getCatalog().getCollectibleFish()) {
-            state.getCollection().record(fish);
+    void collectionCompleteWhenEveryFishIsCaught() {
+        GameState game = new GameState();
+        for (Fish fish : game.getCatalog().getAllFish()) {
+            game.getCollection().addCatch(fish);
         }
-        assertTrue(state.isCollectionComplete());
+        assertTrue(game.isCollectionComplete());
     }
 
     @Test
-    void clockCanBeSwappedForDemoMode() {
-        GameState state = GameState.createNewGame();
-        FixedGameClock clock = new FixedGameClock(TimeOfDay.NIGHT);
-        state.setClock(clock);
-        assertEquals(TimeOfDay.NIGHT, state.getClock().getTimeOfDay());
-        clock.setTimeOfDay(TimeOfDay.AFTERNOON);
-        assertEquals(TimeOfDay.AFTERNOON, state.getClock().getTimeOfDay());
+    void fixedTimeOverridesTheClock() {
+        GameClock clock = new GameClock();
+        clock.setFixedTime(TimeOfDay.NIGHT);
+        assertEquals(TimeOfDay.NIGHT, clock.getTimeOfDay());
+        clock.setFixedTime(TimeOfDay.AFTERNOON);
+        assertEquals(TimeOfDay.AFTERNOON, clock.getTimeOfDay());
     }
 
     @Test
-    void systemClockReadsTheComputerTime() {
-        TimeOfDay before = TimeOfDay.from(LocalTime.now());
-        TimeOfDay actual = new SystemGameClock().getTimeOfDay();
-        TimeOfDay after = TimeOfDay.from(LocalTime.now());
+    void clockUsesComputerTime() {
+        GameClock clock = new GameClock();
+        TimeOfDay before = TimeOfDay.fromTime(LocalTime.now());
+        TimeOfDay actual = clock.getTimeOfDay();
+        TimeOfDay after = TimeOfDay.fromTime(LocalTime.now());
         assertTrue(actual == before || actual == after);
     }
 
     @Test
-    void defaultCatalogHasThirtyCollectibleFish() {
-        FishCatalog catalog = FishCatalog.createDefault();
-        assertEquals(30, catalog.getCollectibleCount());
-        assertEquals(30, catalog.getAllFish().size());
-        List<String> names = catalog.getAllFish().stream().map(Fish::getName).toList();
-        assertEquals(names.size(), names.stream().collect(Collectors.toSet()).size(), "fish names must be unique");
+    void thereAre30Fish() {
+        FishCatalog catalog = new FishCatalog();
+        assertEquals(30, catalog.getFishCount());
+        int[] counts = new int[Rarity.values().length];
+        for (Fish fish : catalog.getAllFish()) {
+            counts[fish.getRarity().ordinal()]++;
+        }
+        assertEquals(15, counts[Rarity.COMMON.ordinal()]);
+        assertEquals(7, counts[Rarity.RARE.ordinal()]);
+        assertEquals(6, counts[Rarity.SUPER_RARE.ordinal()]);
+        assertEquals(2, counts[Rarity.SSR.ordinal()]);
     }
 
     @Test
-    void everyPeriodHasFishAndRaritiesMatchTheDesign() {
-        FishCatalog catalog = FishCatalog.createDefault();
-        // Day: Common/Rare/SR
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.DAY) && f.getRarity() == fishing.model.Rarity.COMMON));
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.DAY) && f.getRarity() == fishing.model.Rarity.RARE));
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.DAY) && f.getRarity() == fishing.model.Rarity.SUPER_RARE));
-        // Afternoon: Common/Rare/SR
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.AFTERNOON) && f.getRarity() == fishing.model.Rarity.COMMON));
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.AFTERNOON) && f.getRarity() == fishing.model.Rarity.RARE));
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.AFTERNOON) && f.getRarity() == fishing.model.Rarity.SUPER_RARE));
-        // Night: Common/Rare/SR/SSR
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.NIGHT) && f.getRarity() == fishing.model.Rarity.COMMON));
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.NIGHT) && f.getRarity() == fishing.model.Rarity.RARE));
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.NIGHT) && f.getRarity() == fishing.model.Rarity.SUPER_RARE));
-        assertTrue(catalog.getCollectibleFish().stream().anyMatch(f -> f.isActiveAt(TimeOfDay.NIGHT) && f.getRarity() == fishing.model.Rarity.SSR));
+    void fishNamesAndPicturesAreUnique() {
+        ArrayList<String> names = new ArrayList<>();
+        ArrayList<String> pictures = new ArrayList<>();
+        for (Fish fish : new FishCatalog().getAllFish()) {
+            assertFalse(names.contains(fish.getName()), "duplicate name: " + fish.getName());
+            assertFalse(pictures.contains(fish.getImageFile()), "duplicate picture: " + fish.getImageFile());
+            names.add(fish.getName());
+            pictures.add(fish.getImageFile());
+        }
     }
 
     @Test
-    void emptyCatalogIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new FishCatalog(List.of()));
+    void everyTimePeriodHasCommonAndRareFish() {
+        FishCatalog catalog = new FishCatalog();
+        for (TimeOfDay time : TimeOfDay.values()) {
+            boolean common = false;
+            boolean rare = false;
+            for (Fish fish : catalog.getAllFish()) {
+                if (fish.isActiveAt(time) && fish.getRarity() == Rarity.COMMON) {
+                    common = true;
+                }
+                if (fish.isActiveAt(time) && fish.getRarity() == Rarity.RARE) {
+                    rare = true;
+                }
+            }
+            assertTrue(common && rare, time.getDisplayName());
+        }
+    }
+
+    @Test
+    void emptyCatalogNotAllowed() {
+        assertThrows(IllegalArgumentException.class, () -> new FishCatalog(new ArrayList<Fish>()));
     }
 }

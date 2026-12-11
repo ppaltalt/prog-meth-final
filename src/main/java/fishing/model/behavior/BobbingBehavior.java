@@ -1,31 +1,32 @@
 package fishing.model.behavior;
 
 /**
- * Smooth up-and-down wave. Every fish should have one so it never sits still.
+ * The fish floats up and down in a smooth wave (a sine wave). Every fish has this one.
  */
-public class BobbingBehavior extends FishBehavior {
-
-    private final double amplitude;
-    private final double periodSeconds;
-    private double elapsed;
+public class BobbingBehavior implements FishBehavior {
+    private double height;
+    private double period;
+    private double time;
 
     /**
-     * @param amplitude how far above and below its centre the fish swings, in track units (0.0 to 1.0)
-     * @param periodSeconds seconds for one full up-and-down swing
+     * Creates a bobbing behaviour.
+     *
+     * @param height how far up and down the fish goes from the middle
+     * @param period how many seconds one full wave takes
      */
-    public BobbingBehavior(double amplitude, double periodSeconds) {
-        if (amplitude < 0 || periodSeconds <= 0) {
-            throw new IllegalArgumentException("Amplitude must be 0 or more and period above 0");
+    public BobbingBehavior(double height, double period) {
+        if (height < 0 || period <= 0) {
+            throw new IllegalArgumentException("Height can't be negative and period must be above 0");
         }
-        this.amplitude = amplitude;
-        this.periodSeconds = periodSeconds;
+        this.height = height;
+        this.period = period;
     }
 
     @Override
     public double move(double dt, double position) {
-        double before = Math.sin(2 * Math.PI * elapsed / periodSeconds);
-        elapsed += dt;
-        double after = Math.sin(2 * Math.PI * elapsed / periodSeconds);
-        return amplitude * (after - before);
+        double before = Math.sin(2 * Math.PI * time / period);
+        time += dt;
+        double after = Math.sin(2 * Math.PI * time / period);
+        return height * (after - before);
     }
 }

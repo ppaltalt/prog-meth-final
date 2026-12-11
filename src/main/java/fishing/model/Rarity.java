@@ -1,63 +1,87 @@
 package fishing.model;
 
 /**
- * How rare a fish is. Each rarity carries the numbers that decide how many points a fish is
- * worth and how hard it is to land in the line-balance minigame.
+ * The four rarities of fish. Each rarity has its base points and its own numbers for
+ * how hard the minigame is. Change these numbers to tune the difficulty.
  */
 public enum Rarity {
-    /** Most fish. Easy to land. */
+    /** Most fish. Easy to catch. */
     COMMON("Common", 10, 0.5, 0.25, 1.0, 0.15),
-    /** A step up: moves faster and gives a shorter hook window. */
+    /** A bit faster than Common. */
     RARE("Rare", 50, 0.5, 0.25, 1.2, 0.15),
-    /** Moves faster again and gives a shorter hook window. */
+    /** Super Rare. Same speed as Rare but with harder behaviours. */
     SUPER_RARE("SR", 100, 0.5, 0.25, 1.2, 0.15),
-    /** The rarest fish. Hardest to hook and land, worth the most. */
+    /** The rarest fish. Fastest and worth the most. */
     SSR("SSR", 1000, 0.5, 0.25, 1.4, 0.15);
 
-    private final String displayName;
-    private final int basePoints;
-    private final double hookWindowSeconds;
-    private final double barSize;
-    private final double speedMultiplier;
-    private final double fillPerSecond;
+    private String displayName;
+    private int basePoints;
+    private double hookWindow;
+    private double barSize;
+    private double speed;
+    private double fillRate;
 
-    Rarity(String displayName, int basePoints, double hookWindowSeconds, double barSize,
-           double speedMultiplier, double fillPerSecond) {
+    Rarity(String displayName, int basePoints, double hookWindow, double barSize,
+           double speed, double fillRate) {
         this.displayName = displayName;
         this.basePoints = basePoints;
-        this.hookWindowSeconds = hookWindowSeconds;
+        this.hookWindow = hookWindow;
         this.barSize = barSize;
-        this.speedMultiplier = speedMultiplier;
-        this.fillPerSecond = fillPerSecond;
+        this.speed = speed;
+        this.fillRate = fillRate;
     }
 
-    /** @return the name shown to the player, such as "SR" */
+    /**
+     * Gets the name shown on screen, like "SR".
+     *
+     * @return the display name
+     */
     public String getDisplayName() {
         return displayName;
     }
 
-    /** @return the points a fish of this rarity is worth before the discovery bonus */
+    /**
+     * Gets the points a fish of this rarity gives before the discovery bonus.
+     *
+     * @return the base points
+     */
     public int getBasePoints() {
         return basePoints;
     }
 
-    /** @return seconds the player has to press SPACE after a bite */
-    public double getHookWindowSeconds() {
-        return hookWindowSeconds;
+    /**
+     * Gets how many seconds the player has to click after a fish takes the bait.
+     *
+     * @return the hook window in seconds
+     */
+    public double getHookWindow() {
+        return hookWindow;
     }
 
-    /** @return the line bar's height as a share of the minigame track, 0.0 to 1.0 */
+    /**
+     * Gets the size of the catch zone in the minigame (1.0 would be the whole track).
+     *
+     * @return the catch zone size
+     */
     public double getBarSize() {
         return barSize;
     }
 
-    /** @return how many times faster than normal this fish moves in the minigame */
-    public double getSpeedMultiplier() {
-        return speedMultiplier;
+    /**
+     * Gets how fast fish of this rarity move in the minigame (1.0 is normal speed).
+     *
+     * @return the speed multiplier
+     */
+    public double getSpeed() {
+        return speed;
     }
 
-    /** @return share of the catch meter that fills per second while the fish is in the bar */
-    public double getFillPerSecond() {
-        return fillPerSecond;
+    /**
+     * Gets how much of the progress bar fills each second while the fish is in the catch zone.
+     *
+     * @return the fill rate
+     */
+    public double getFillRate() {
+        return fillRate;
     }
 }

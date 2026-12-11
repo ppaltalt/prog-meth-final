@@ -1,23 +1,25 @@
 package fishing.ui;
 
-import fishing.logic.GameState;
-
-import javax.swing.SwingUtilities;
+import javafx.application.Application;
 
 /**
- * Starts the game. This is the main class of the exported jar.
+ * Starts the game. This is the main class in the jar file.
+ * It doesn't extend Application itself, because then "java -jar" would complain that
+ * JavaFX is missing when JavaFX is inside the jar instead of on the module path.
  */
-public final class Main {
-
-    private Main() {
+public class Main {
+    /**
+     * Not used, everything happens in main().
+     */
+    public Main() {
     }
 
     /**
-     * Opens the game window.
+     * Starts JavaFX with the FishingApp class.
      *
      * @param args not used
      */
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new GameWindow(GameState.createNewGame()).setVisible(true));
+        Application.launch(FishingApp.class, args);
     }
 }

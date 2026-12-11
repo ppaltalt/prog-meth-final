@@ -1,43 +1,51 @@
 package fishing.model.fish;
 
-import fishing.model.CatchReward;
-import fishing.model.FishCollection;
 import fishing.model.Player;
 import fishing.model.Rarity;
 import fishing.model.TimeOfDay;
 import fishing.model.bait.GoldWormBait;
-import fishing.model.behavior.BobbingBehavior;
+import fishing.model.behavior.BehaviorSet;
 import fishing.model.behavior.FishBehavior;
-import fishing.model.behavior.TrickingBehavior;
 
-import java.util.List;
+import java.util.ArrayList;
 import java.util.Random;
 
-import static fishing.logic.FishCatalog.RESTLESS;
-
 /**
- * SR. Day only. A gleaming Gold Wormfish: landing it gives the player Gold Wormfish
- * bait as well as counting toward the collection.
+ * A Super Rare fish that only bites during the Day. Catching it gives the player a Gold Wormfish
+ * bait instead of points (2 baits with the cast bonus). It still counts for the collection.
  */
 public class GoldWormfish extends Fish {
-
-    /** Creates the catch. */
+    /**
+     * Creates the fish.
+     */
     public GoldWormfish() {
-        super("Gold Wormfish", Rarity.SUPER_RARE, "22.png",
-                "Has a chance of catching SSR Fish. (Gained Gold Wormfish Bait)", TimeOfDay.DAY);
+        super("Gold Wormfish", Rarity.SUPER_RARE, "22.png", TimeOfDay.DAY,
+                "Has a chance of catching SSR Fish. (Gained Gold Wormfish Bait)");
     }
 
     @Override
-    public List<FishBehavior> createBehaviors(Random random) {
-        return RESTLESS.apply(random);
+    public ArrayList<FishBehavior> createBehaviors(Random random) {
+        return BehaviorSet.RESTLESS.createBehaviors(random);
     }
 
+    /**
+     * Gives the player Gold Wormfish bait instead of points.
+     */
+    @Override
+    public int onCaught(Player player, int discoveredFish, boolean castBonus) {
+        player.getInventory().addBait(new GoldWormBait(), getBaitAmount(castBonus));
+        return 0;
+    }
 
     @Override
-    public CatchReward onCaught(Player player, FishCollection collection, Random random, boolean castBonus) {
-        boolean isNew = collection.record(this);
-        int quantity = castBonus ? 2 : 1;
-        player.getInventory().add(new GoldWormBait(), quantity);
-        return new CatchReward(this, 0, isNew, "You found " + quantity + "x Gold Wormfish bait!");
+    public String getCatchMessage(int points, boolean castBonus) {
+        return "You got " + getBaitAmount(castBonus) + "x Gold Wormfish bait!";
+    }
+
+    private int getBaitAmount(boolean castBonus) {
+        if (castBonus) {
+            return 2;
+        }
+        return 1;
     }
 }

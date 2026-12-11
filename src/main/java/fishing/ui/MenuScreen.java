@@ -1,105 +1,119 @@
 package fishing.ui;
 
-import fishing.logic.FixedGameClock;
 import fishing.logic.GameState;
-import fishing.logic.SystemGameClock;
 import fishing.model.TimeOfDay;
 
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Graphics;
-import java.awt.GridBagLayout;
-import javax.swing.JPanel;
+import javafx.application.Platform;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 /**
- * The title screen: go fishing, open the shop or the collection, and pick the clock mode.
+ * The main menu. From here you can go fishing, open the shop or the collection.
  */
 public class MenuScreen extends GameScreen {
-
-    private static final String[] CLOCK_OPTIONS = {
-        "Real clock", "Demo: Day", "Demo: Afternoon", "Demo: Night"
-    };
-
-    private final JLabel statsLabel;
-    private final JComboBox<String> clockBox = new JComboBox<>(CLOCK_OPTIONS);
+    private Canvas background;
+    private Label statsLabel;
+    private Button fishButton;
+    private Button shopButton;
+    private Button collectionButton;
+    private Button quitButton;
 
     /**
+     * Creates the menu screen.
+     *
      * @param window the game window
      */
     public MenuScreen(GameWindow window) {
         super(window);
-        setLayout(new GridBagLayout());
+        background = new Canvas(GameWindow.SCREEN_WIDTH, GameWindow.SCREEN_HEIGHT);
 
-        RoundedPanel column = new RoundedPanel(null);
-        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+        VBox box = new VBox(10);
+        box.setAlignment(Pos.CENTER);
+        box.setPadding(new Insets(16, 24, 16, 24));
+        box.setBackground(makeBackground(Palette.PANEL));
+        box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
-        JLabel title = createLabel("Untitled Fishing Game", Palette.TITLE_FONT);
-        statsLabel = createLabel("", Palette.BODY_FONT);
-        clockBox.setFocusable(false);
-        clockBox.addActionListener(event -> onClockChosen());
-        JPanel clockRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
-        clockRow.setOpaque(false);
-        clockRow.add(createLabel("Time:", Palette.BODY_FONT));
-        clockRow.add(clockBox);
+        Label title = makeLabel("Fishing Game", Palette.TITLE_FONT);
+        statsLabel = makeLabel("", Palette.BODY_FONT);
+        VBox.setMargin(statsLabel, new Insets(0, 0, 18, 0));
 
-        addCentered(column, title, 12);
-        addCentered(column, statsLabel, 28);
-        addCentered(column, menuButton("Go Fishing", () -> window.showScreen(GameWindow.FISHING)), 10);
-        addCentered(column, menuButton("Shop", () -> window.showScreen(GameWindow.SHOP)), 10);
-        addCentered(column, menuButton("Collection", () -> window.showScreen(GameWindow.COLLECTION)), 20);
-        addCentered(column, clockRow, 20);
-        addCentered(column, menuButton("Quit", () -> System.exit(0)), 0);
-        add(column);
+        ButtonHandler handler = new ButtonHandler();
+        fishButton = makeMenuButton("Go Fishing", handler);
+        shopButton = makeMenuButton("Shop", handler);
+        collectionButton = makeMenuButton("Collection", handler);
+        quitButton = makeMenuButton("Quit", handler);
+        VBox.setMargin(collectionButton, new Insets(0, 0, 10, 0));
+
+
+        box.getChildren().add(title);
+        box.getChildren().add(statsLabel);
+        box.getChildren().add(fishButton);
+        box.getChildren().add(shopButton);
+        box.getChildren().add(collectionButton);
+        box.getChildren().add(quitButton);
+
+        getChildren().add(background);
+        getChildren().add(box);
     }
 
-    private JButton menuButton(String text, Runnable action) {
-        JButton button = createButton(text, action);
-        button.setMaximumSize(new Dimension(260, 46));
+    private Button makeMenuButton(String text, ButtonHandler handler) {
+        Button button = makeButton(text);
+        button.setPrefSize(260, 46);
+        button.setOnAction(handler);
         return button;
     }
 
-    private static void addCentered(JComponent parent, JComponent child, int gapBelow) {
-        child.setAlignmentX(Component.CENTER_ALIGNMENT);
-        parent.add(child);
-        parent.add(Box.createVerticalStrut(gapBelow));
+    @Override
+    public void onEnter() {
+        GameState game = window.getGame();
+        statsLabel.setText("Points: " + game.getPlayer().getPoints()
+                + "     Collection: " + game.getCollection().getSpeciesCaught()
+                + " / " + game.getCatalog().getFishCount()
+                + "     Time: " + game.getClock().getTimeOfDay().getDisplayName());
+        drawBackground();
     }
 
-    private void onClockChosen() {
-        int index = clockBox.getSelectedIndex();
-        GameState state = window.getGameState();
-        if (index == 0) {
-            state.setClock(new SystemGameClock());
-        } else {
-            state.setClock(new FixedGameClock(TimeOfDay.values()[index - 1]));
+    @Override
+    public void keyPressed(KeyCode key) {
+        if (key == KeyCode.ENTER) {
+            window.showScreen(GameWindow.FISHING);
         }
-        refresh();
-        repaint();
     }
 
-    @Override
-    protected void refresh() {
-        GameState state = window.getGameState();
-        statsLabel.setText("Points: " + state.getPlayer().getPoints()
-                + "     Collection: " + state.getCollection().getSpeciesCaught()
-                + " / " + state.getCatalog().getCollectibleCount()
-                + "     Time: " + state.getClock().getTimeOfDay().getDisplayName());
+    private void drawBackground() {
+        GraphicsContext gc = background.getGraphicsContext2D();
+        TimeOfDay time = window.getGame().getClock().getTimeOfDay();
+        double horizon = GameWindow.SCREEN_HEIGHT * 55 / 100;
+        gc.setFill(Palette.getSkyColor(time));
+        gc.fillRect(0, 0, GameWindow.SCREEN_WIDTH, horizon);
+        gc.setFill(Palette.getWaterColor(time));
+        gc.fillRect(0, horizon, GameWindow.SCREEN_WIDTH, GameWindow.SCREEN_HEIGHT - horizon);
     }
 
-    @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        TimeOfDay time = window.getGameState().getClock().getTimeOfDay();
-        int horizon = getHeight() * 55 / 100;
-        g.setColor(Palette.skyColor(time));
-        g.fillRect(0, 0, getWidth(), horizon);
-        g.setColor(Palette.waterColor(time));
-        g.fillRect(0, horizon, getWidth(), getHeight() - horizon);
+    /**
+     * Handles clicks on the menu buttons.
+     */
+    private class ButtonHandler implements EventHandler<ActionEvent> {
+        @Override
+        public void handle(ActionEvent e) {
+            if (e.getSource() == fishButton) {
+                window.showScreen(GameWindow.FISHING);
+            } else if (e.getSource() == shopButton) {
+                window.showScreen(GameWindow.SHOP);
+            } else if (e.getSource() == collectionButton) {
+                window.showScreen(GameWindow.COLLECTION);
+            } else if (e.getSource() == quitButton) {
+                Platform.exit();
+            }
+        }
     }
 }

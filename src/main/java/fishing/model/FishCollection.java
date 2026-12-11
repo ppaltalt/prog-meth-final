@@ -3,53 +3,60 @@ package fishing.model;
 import fishing.model.fish.Fish;
 
 import java.util.HashMap;
-import java.util.Map;
 
 /**
- * Which fish species the player has caught, and how many of each.
+ * Keeps track of which fish the player has caught and how many of each.
  */
 public class FishCollection {
-
-    private final Map<String, Integer> catchCounts = new HashMap<>();
+    private HashMap<String, Integer> caughtCounts = new HashMap<>();
 
     /**
-     * Records a catch.
-     *
-     * @param fish the fish that was caught
-     * @return true if this was the first of its species
+     * Creates an empty collection.
      */
-    public boolean record(Fish fish) {
-        int before = getCatchCount(fish);
-        catchCounts.put(fish.getName(), before + 1);
-        return before == 0;
+    public FishCollection() {
     }
 
     /**
-     * @param fish a fish species
-     * @return true if the player has caught at least one
+     * Adds a caught fish to the collection.
+     *
+     * @param fish the fish that was caught
+     * @return true if this is the first time this kind of fish was caught
+     */
+    public boolean addCatch(Fish fish) {
+        int count = getCatchCount(fish);
+        caughtCounts.put(fish.getName(), count + 1);
+        return count == 0;
+    }
+
+    /**
+     * Checks if the player has caught this fish before.
+     *
+     * @param fish the fish to check
+     * @return true if it was caught at least once
      */
     public boolean hasCaught(Fish fish) {
         return getCatchCount(fish) > 0;
     }
 
     /**
-     * @param fish a fish species
-     * @return how many the player has caught
+     * Gets how many of this fish the player has caught.
+     *
+     * @param fish the fish to check
+     * @return the number caught, 0 if never
      */
     public int getCatchCount(Fish fish) {
-        return catchCounts.getOrDefault(fish.getName(), 0);
-    }
-
-    /** @return how many different species the player has caught */
-    public int getSpeciesCaught() {
-        return catchCounts.size();
+        if (caughtCounts.containsKey(fish.getName())) {
+            return caughtCounts.get(fish.getName());
+        }
+        return 0;
     }
 
     /**
-     * @param totalSpecies how many species there are in the game
-     * @return true if every species has been caught
+     * Gets how many different kinds of fish have been caught.
+     *
+     * @return the number of species caught
      */
-    public boolean isComplete(int totalSpecies) {
-        return getSpeciesCaught() >= totalSpecies;
+    public int getSpeciesCaught() {
+        return caughtCounts.size();
     }
 }

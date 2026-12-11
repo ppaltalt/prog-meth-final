@@ -8,26 +8,24 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FishCollectionTest {
-
-    private final TestFish carp = new TestFish("Carp", Rarity.COMMON);
-    private final TestFish pike = new TestFish("Pike", Rarity.SUPER_RARE);
+    private TestFish carp = new TestFish("Carp", Rarity.COMMON);
+    private TestFish pike = new TestFish("Pike", Rarity.SUPER_RARE);
 
     @Test
-    void firstCatchOfASpeciesIsNew() {
+    void firstCatchIsNew() {
         FishCollection collection = new FishCollection();
-        assertTrue(collection.record(carp));
-        assertFalse(collection.record(carp));
+        assertTrue(collection.addCatch(carp));
+        assertFalse(collection.addCatch(carp));
         assertEquals(2, collection.getCatchCount(carp));
         assertEquals(1, collection.getSpeciesCaught());
     }
 
     @Test
-    void completeWhenEverySpeciesIsCaught() {
+    void hasCaughtOnlyAfterCatching() {
         FishCollection collection = new FishCollection();
-        collection.record(carp);
-        assertFalse(collection.isComplete(2));
-        collection.record(pike);
-        assertTrue(collection.isComplete(2));
+        assertFalse(collection.hasCaught(pike));
+        assertEquals(0, collection.getCatchCount(pike));
+        collection.addCatch(pike);
         assertTrue(collection.hasCaught(pike));
     }
 }

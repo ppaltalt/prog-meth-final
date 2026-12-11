@@ -6,53 +6,44 @@ import fishing.model.Purchasable;
 import fishing.model.bait.BlueBait;
 import fishing.model.bait.MegaBait;
 
-import java.util.List;
+import java.util.ArrayList;
 
 /**
- * Sells items for points. The shop works with any {@link Purchasable}, so new items only need
- * to be added to the stock list.
+ * The shop where the player spends points on bait. It can sell anything that implements Purchasable.
  */
 public class Shop {
-
-    private final List<Purchasable> stock;
+    private ArrayList<Purchasable> items = new ArrayList<>();
 
     /**
-     * @param stock the items for sale
+     * Creates the shop. It sells Blue Bait and Mega Bait.
      */
-    public Shop(List<Purchasable> stock) {
-        this.stock = List.copyOf(stock);
+    public Shop() {
+        items.add(new BlueBait());
+        items.add(new MegaBait());
     }
 
     /**
-     * Builds the game's shop. Add new items here.
+     * Gets the items for sale.
      *
-     * @return the shop with its normal stock
+     * @return the list of items
      */
-    public static Shop createDefault() {
-        return new Shop(List.of(new BlueBait(), new MegaBait()));
-    }
-
-    /** @return the items for sale; read-only */
-    public List<Purchasable> getStock() {
-        return stock;
+    public ArrayList<Purchasable> getItems() {
+        return items;
     }
 
     /**
-     * Buys items. If the player can't pay, nothing changes.
+     * Buys an item. The points are taken first, so if the player can't pay they get nothing.
      *
-     * @param player the buyer
-     * @param item what to buy; must be in stock
-     * @param quantity how many, at least 1
-     * @throws NotEnoughPointsException if the player can't pay
+     * @param player the player buying
+     * @param item the item to buy
+     * @param amount how many to buy
+     * @throws NotEnoughPointsException if the player doesn't have enough points
      */
-    public void buy(Player player, Purchasable item, int quantity) throws NotEnoughPointsException {
-        if (quantity <= 0) {
-            throw new IllegalArgumentException("Quantity must be at least 1");
+    public void buy(Player player, Purchasable item, int amount) throws NotEnoughPointsException {
+        if (amount < 1) {
+            throw new IllegalArgumentException("Amount must be at least 1");
         }
-        if (!stock.contains(item)) {
-            throw new IllegalArgumentException(item.getName() + " is not sold here");
-        }
-        player.spend(item.getPrice() * quantity);
-        item.deliverTo(player, quantity);
+        player.spendPoints(item.getPrice() * amount);
+        item.giveTo(player, amount);
     }
 }

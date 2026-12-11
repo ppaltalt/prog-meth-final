@@ -2,60 +2,59 @@ package fishing.model;
 
 import fishing.model.bait.Bait;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.HashMap;
 
 /**
- * The bait the player owns, and how many of each.
- * Two bait objects of the same class count as the same bait.
+ * Stores how many of each bait the player has. Baits are stored by their name,
+ * so two BlueBait objects count as the same bait.
  */
 public class Inventory {
-
-    private final Map<Bait, Integer> baitCounts = new LinkedHashMap<>();
+    private HashMap<String, Integer> baitCounts = new HashMap<>();
 
     /**
-     * Adds bait.
-     *
-     * @param bait the bait to add
-     * @param quantity how many, at least 1
+     * Creates an empty inventory.
      */
-    public void add(Bait bait, int quantity) {
-        if (quantity <= 0) {
-            throw new IllegalArgumentException("Quantity must be at least 1");
-        }
-        baitCounts.merge(bait, quantity, Integer::sum);
+    public Inventory() {
     }
 
     /**
-     * Removes one of a bait.
+     * Adds some bait to the inventory.
+     *
+     * @param bait the bait to add
+     * @param amount how many to add, must be at least 1
+     */
+    public void addBait(Bait bait, int amount) {
+        if (amount < 1) {
+            throw new IllegalArgumentException("Amount must be at least 1");
+        }
+        baitCounts.put(bait.getName(), getCount(bait) + amount);
+    }
+
+    /**
+     * Takes one bait out of the inventory.
      *
      * @param bait the bait to remove
-     * @return true if one was removed, false if there was none
+     * @return true if it worked, false if there was none left
      */
-    public boolean remove(Bait bait) {
+    public boolean removeBait(Bait bait) {
         int count = getCount(bait);
         if (count == 0) {
             return false;
         }
-        if (count == 1) {
-            baitCounts.remove(bait);
-        } else {
-            baitCounts.put(bait, count - 1);
-        }
+        baitCounts.put(bait.getName(), count - 1);
         return true;
     }
 
     /**
-     * @param bait a bait
-     * @return how many of it the player owns
+     * Gets how many of a bait the player has.
+     *
+     * @param bait the bait to check
+     * @return the amount, 0 if none
      */
     public int getCount(Bait bait) {
-        return baitCounts.getOrDefault(bait, 0);
-    }
-
-    /** @return every bait the player owns with its count; read-only */
-    public Map<Bait, Integer> getAllBait() {
-        return Collections.unmodifiableMap(baitCounts);
+        if (baitCounts.containsKey(bait.getName())) {
+            return baitCounts.get(bait.getName());
+        }
+        return 0;
     }
 }

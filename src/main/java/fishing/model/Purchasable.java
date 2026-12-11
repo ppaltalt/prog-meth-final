@@ -1,22 +1,29 @@
 package fishing.model;
 
 /**
- * Something the shop can sell. The shop only talks to this interface, so a new kind of item
- * (a new bait, a rod, a hat) can be sold without changing the shop's code.
+ * Anything that can be sold in the shop. The shop only uses these methods,
+ * so we can add new items later without changing the Shop class.
  */
 public interface Purchasable {
-
-    /** @return the name shown in the shop */
+    /**
+     * Gets the item's name for the shop list.
+     *
+     * @return the name
+     */
     String getName();
 
-    /** @return the price of one item, in points */
+    /**
+     * Gets the price of one item.
+     *
+     * @return the price in points
+     */
     int getPrice();
 
     /**
-     * Gives the bought items to the player. The shop calls this after the player has paid.
+     * Gives the item to the player after they paid for it.
      *
-     * @param player the buyer
-     * @param quantity how many were bought, at least 1
+     * @param player the player who bought it
+     * @param amount how many were bought
      */
-    void deliverTo(Player player, int quantity);
+    void giveTo(Player player, int amount);
 }

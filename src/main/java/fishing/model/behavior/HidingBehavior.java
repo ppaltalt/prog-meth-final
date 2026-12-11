@@ -1,65 +1,65 @@
 package fishing.model.behavior;
 
+import java.util.ArrayList;
+
 /**
- * The fish fades out, stays invisible for a while, then fades back in. The fades are tweened
- * over {@link #FADE_SECONDS} instead of the opacity snapping between visible and hidden, and the
- * fish is completely invisible while it is hidden.
+ * The fish fades out, stays invisible for a while, then fades back in.
+ * It doesn't move the fish, it only changes how see-through it is.
  */
-public class HidingBehavior extends FishBehavior implements FishAppearance {
+public class HidingBehavior implements FishBehavior, FishAppearance {
+    /** How long fading out or in takes, in seconds. */
+    public static final double FADE_TIME = 0.25;
 
-    /** Opacity while the fish is hidden. */
-    public static final double HIDDEN_OPACITY = 0.0;
-
-    /** How long the fade out and the fade back in take, in seconds. */
-    public static final double FADE_SECONDS = 0.25;
-
-    private final double visibleSeconds;
-    private final double hiddenSeconds;
-    private final double fadeSeconds;
-    private double elapsed;
+    private double visibleTime;
+    private double hiddenTime;
+    private double fadeTime;
+    private double time;
 
     /**
-     * @param visibleSeconds how long the fish stays visible each cycle
-     * @param hiddenSeconds how long the fish stays hidden each cycle
+     * Creates a hiding behaviour.
+     *
+     * @param visibleTime how long the fish stays visible each time, in seconds
+     * @param hiddenTime how long the fish stays hidden each time, in seconds
      */
-    public HidingBehavior(double visibleSeconds, double hiddenSeconds) {
-        if (visibleSeconds <= 0 || hiddenSeconds <= 0) {
-            throw new IllegalArgumentException("Bad hiding settings");
+    public HidingBehavior(double visibleTime, double hiddenTime) {
+        if (visibleTime <= 0 || hiddenTime <= 0) {
+            throw new IllegalArgumentException("Visible and hidden times must be above 0");
         }
-        this.visibleSeconds = visibleSeconds;
-        this.hiddenSeconds = hiddenSeconds;
-        this.fadeSeconds = Math.min(FADE_SECONDS, Math.min(visibleSeconds / 2, hiddenSeconds / 2));
+        this.visibleTime = visibleTime;
+        this.hiddenTime = hiddenTime;
+        fadeTime = FADE_TIME;
+        if (fadeTime > visibleTime / 2) {
+            fadeTime = visibleTime / 2;
+        }
+        if (fadeTime > hiddenTime / 2) {
+            fadeTime = hiddenTime / 2;
+        }
     }
 
     @Override
     public double move(double dt, double position) {
-        if (dt < 0) {
-            throw new IllegalArgumentException("dt cannot be negative");
-        }
-        elapsed += dt;
+        time += dt;
         return 0;
     }
 
     @Override
     public double getOpacity() {
-        double cycle = visibleSeconds + hiddenSeconds;
-        double time = elapsed % cycle;
-        if (time < visibleSeconds - fadeSeconds) {
+        double cycle = visibleTime + hiddenTime;
+        double t = time % cycle;
+        if (t < visibleTime - fadeTime) {
             return 1.0;
         }
-        if (time < visibleSeconds) {
-            return 1.0 - smoothStep((time - (visibleSeconds - fadeSeconds)) / fadeSeconds);
+        if (t < visibleTime) {
+            return 1.0 - (t - (visibleTime - fadeTime)) / fadeTime;
         }
-        double fadeInStart = cycle - fadeSeconds;
-        if (time < fadeInStart) {
-            return HIDDEN_OPACITY;
+        if (t < cycle - fadeTime) {
+            return 0.0;
         }
-        return smoothStep((time - fadeInStart) / fadeSeconds);
+        return (t - (cycle - fadeTime)) / fadeTime;
     }
 
-    private static double smoothStep(double progress) {
-        double t = Math.max(0.0, Math.min(1.0, progress));
-        return t * t * (3.0 - 2.0 * t);
+    @Override
+    public ArrayList<GhostClone> getGhostClones() {
+        return new ArrayList<>();
     }
-
 }

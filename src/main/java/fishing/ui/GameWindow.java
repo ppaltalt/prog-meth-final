@@ -4,22 +4,23 @@ import fishing.logic.GameState;
 import fishing.util.ImageLoader;
 import fishing.util.SoundManager;
 
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-import java.awt.CardLayout;
-import java.awt.Dimension;
+import javafx.event.EventHandler;
+import javafx.scene.Scene;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
+
 import java.util.HashMap;
-import java.util.Map;
 
 /**
- * The game's window. Holds every screen and shows one at a time.
+ * The main window. It has one Scene, and changing screens swaps the Scene's root
+ * to a different GameScreen.
  */
-public class GameWindow extends JFrame {
-
-    /** Width of the play area, in pixels. */
+public class GameWindow {
+    /** Window width in pixels. */
     public static final int SCREEN_WIDTH = 960;
-    /** Height of the play area, in pixels. */
+    /** Window height in pixels. */
     public static final int SCREEN_HEIGHT = 640;
+
     /** Name of the menu screen. */
     public static final String MENU = "menu";
     /** Name of the fishing screen. */
@@ -29,77 +30,119 @@ public class GameWindow extends JFrame {
     /** Name of the collection screen. */
     public static final String COLLECTION = "collection";
 
-    private final GameState state;
-    private final SoundManager sounds = new SoundManager();
-    private final ImageLoader images = new ImageLoader();
-    private final CardLayout cards = new CardLayout();
-    private final JPanel cardPanel = new JPanel(cards);
-    private final Map<String, GameScreen> screens = new HashMap<>();
-    private GameScreen currentScreen;
-    private String currentName;
-    private String previousName = MENU;
+    private GameState game = new GameState();
+    private SoundManager sounds = new SoundManager();
+    private ImageLoader images = new ImageLoader();
+
+    private Stage stage;
+    private Scene scene;
+    private HashMap<String, GameScreen> screens = new HashMap<>();
+    private String currentScreen = null;
+    private String previousScreen = MENU;
 
     /**
-     * @param state the game to show
+     * Creates all the screens, puts them in the stage and shows the menu.
+     *
+     * @param stage the window that JavaFX gave us
      */
-    public GameWindow(GameState state) {
-        super("Untitled Fishing Game");
-        this.state = state;
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        addScreen(MENU, new MenuScreen(this));
-        addScreen(FISHING, new FishingScreen(this));
-        addScreen(SHOP, new ShopScreen(this));
-        addScreen(COLLECTION, new CollectionScreen(this));
-        cardPanel.setPreferredSize(new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT));
-        setContentPane(cardPanel);
-        pack();
-        setResizable(false);
-        setLocationRelativeTo(null);
+    public GameWindow(Stage stage) {
+        this.stage = stage;
+
+        screens.put(MENU, new MenuScreen(this));
+        screens.put(FISHING, new FishingScreen(this));
+        screens.put(SHOP, new ShopScreen(this));
+        screens.put(COLLECTION, new CollectionScreen(this));
+
+        scene = new Scene(screens.get(MENU), SCREEN_WIDTH, SCREEN_HEIGHT);
+        scene.setOnKeyPressed(new KeyPressHandler());
+        scene.setOnKeyReleased(new KeyReleaseHandler());
+
+        stage.setTitle("Fishing Game");
+        stage.setScene(scene);
+        stage.setResizable(false);
         showScreen(MENU);
     }
 
-    private void addScreen(String name, GameScreen screen) {
-        screens.put(name, screen);
-        cardPanel.add(screen, name);
+    /**
+     * Changes to another screen.
+     *
+     * @param name the screen's name, like GameWindow.SHOP
+     */
+    public void showScreen(String name) {
+        if (currentScreen != null) {
+            screens.get(currentScreen).onExit();
+            previousScreen = currentScreen;
+        }
+        currentScreen = name;
+        scene.setRoot(screens.get(name));
+        screens.get(name).onEnter();
+        screens.get(name).requestFocus();
     }
 
     /**
-     * Switches to another screen.
-     *
-     * @param name one of {@link #MENU}, {@link #FISHING}, {@link #SHOP} or {@link #COLLECTION}
+     * Goes back to the screen before this one (for example from the shop back to the lake).
      */
-    public void showScreen(String name) {
-        GameScreen next = screens.get(name);
-        if (next == null) {
-            throw new IllegalArgumentException("No screen called " + name);
-        }
-        if (currentScreen != null) {
-            currentScreen.onExit();
-            previousName = currentName;
-        }
-        currentScreen = next;
-        currentName = name;
-        cards.show(cardPanel, name);
-        next.onEnter();
-    }
-
-    /** Goes back to the screen shown before this one, for example from the shop back to the lake. */
     public void goBack() {
-        showScreen(previousName == null || previousName.equals(currentName) ? MENU : previousName);
+        if (previousScreen.equals(currentScreen)) {
+            showScreen(MENU);
+        } else {
+            showScreen(previousScreen);
+        }
     }
 
-    /** @return the game being played */
-    public GameState getGameState() {
-        return state;
+    /**
+     * Gets the game state.
+     *
+     * @return the game state
+     */
+    public GameState getGame() {
+        return game;
     }
 
-    /** @return plays sound effects */
+    /**
+     * Gets the sound player.
+     *
+     * @return the sound manager
+     */
     public SoundManager getSounds() {
         return sounds;
     }
 
-    /** @return loads pictures */
+    /**
+     * Gets the image loader.
+     *
+     * @return the image loader
+     */
     public ImageLoader getImages() {
         return images;
+    }
+
+    /**
+     * Gets the JavaFX stage (the real window).
+     *
+     * @return the stage
+     */
+    public Stage getStage() {
+        return stage;
+    }
+
+    /**
+     * Sends key presses to the screen that is showing.
+     */
+    private class KeyPressHandler implements EventHandler<KeyEvent> {
+        @Override
+        public void handle(KeyEvent e) {
+            screens.get(currentScreen).keyPressed(e.getCode());
+        }
+    }
+
+    /**
+     * Sends key releases to the screen that is showing.
+     */
+    private class KeyReleaseHandler implements EventHandler<KeyEvent> {
+        @Override
+        public void handle(KeyEvent e) {
+            screens.get(currentScreen).keyReleased(e.getCode());
+        }
     }
 }

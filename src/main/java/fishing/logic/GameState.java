@@ -3,94 +3,114 @@ package fishing.logic;
 import fishing.model.FishCollection;
 import fishing.model.Player;
 
-import java.util.Objects;
 import java.util.Random;
 
 /**
- * Everything one game needs, in one place: the player, their collection, the fish, the shop,
- * the clock and the random number source. Screens get what they need from here.
+ * Holds everything for one game: the player, the collection, the fish list,
+ * the shop and the clock. The screens get what they need from here.
  */
 public class GameState {
-
-    /** Points a new player starts with. */
-    public static final int STARTING_POINTS = 0;
-
-    private final Player player;
-    private final FishCollection collection = new FishCollection();
-    private final FishCatalog catalog;
-    private final CatchPicker catchPicker;
-    private final Shop shop;
-    private final Random random;
+    private Player player;
+    private FishCollection collection;
+    private FishCatalog catalog;
+    private CatchPicker catchPicker;
+    private Shop shop;
     private GameClock clock;
+    private Random random;
 
     /**
-     * @param player the player
-     * @param catalog the fish in the game
-     * @param shop the shop
-     * @param clock tells the time of day
-     * @param random source of randomness; pass a seeded one in tests
+     * Starts a new game with all the fish and the real clock.
      */
-    public GameState(Player player, FishCatalog catalog, Shop shop, GameClock clock, Random random) {
-        this.player = Objects.requireNonNull(player);
-        this.catalog = Objects.requireNonNull(catalog);
-        this.shop = Objects.requireNonNull(shop);
-        this.clock = Objects.requireNonNull(clock);
-        this.random = Objects.requireNonNull(random);
-        this.catchPicker = new CatchPicker(catalog, random);
+    public GameState() {
+        this(new FishCatalog(), new Random());
     }
 
-    /** @return a new game that reads the real clock */
-    public static GameState createNewGame() {
-        return new GameState(new Player(STARTING_POINTS), FishCatalog.createDefault(),
-                Shop.createDefault(), new SystemGameClock(), new Random());
+    /**
+     * Starts a new game with a given fish list and random generator.
+     * The tests use this so the results are the same every time.
+     *
+     * @param catalog the fish in the game
+     * @param random random number generator
+     */
+    public GameState(FishCatalog catalog, Random random) {
+        this.catalog = catalog;
+        this.random = random;
+        player = new Player(0);
+        collection = new FishCollection();
+        catchPicker = new CatchPicker(catalog, random);
+        shop = new Shop();
+        clock = new GameClock();
     }
 
-    /** @return the player */
+    /**
+     * Checks if every fish has been caught (the goal of the game).
+     *
+     * @return true if the collection is complete
+     */
+    public boolean isCollectionComplete() {
+        return collection.getSpeciesCaught() >= catalog.getFishCount();
+    }
+
+    /**
+     * Gets the player.
+     *
+     * @return the player
+     */
     public Player getPlayer() {
         return player;
     }
 
-    /** @return the species the player has caught */
+    /**
+     * Gets the player's fish collection.
+     *
+     * @return the collection
+     */
     public FishCollection getCollection() {
         return collection;
     }
 
-    /** @return every fish in the game */
+    /**
+     * Gets the list of all fish.
+     *
+     * @return the catalog
+     */
     public FishCatalog getCatalog() {
         return catalog;
     }
 
-    /** @return picks which fish bites */
+    /**
+     * Gets the object that picks which fish bites.
+     *
+     * @return the catch picker
+     */
     public CatchPicker getCatchPicker() {
         return catchPicker;
     }
 
-    /** @return the shop */
+    /**
+     * Gets the shop.
+     *
+     * @return the shop
+     */
     public Shop getShop() {
         return shop;
     }
 
-    /** @return the clock in use */
+    /**
+     * Gets the game clock.
+     *
+     * @return the clock
+     */
     public GameClock getClock() {
         return clock;
     }
 
     /**
-     * Swaps the clock, for example to a {@link FixedGameClock} for the demo mode.
+     * Gets the random number generator used by the game.
      *
-     * @param clock the new clock
+     * @return the random generator
      */
-    public void setClock(GameClock clock) {
-        this.clock = Objects.requireNonNull(clock);
-    }
-
-    /** @return the random number source shared by the game */
     public Random getRandom() {
         return random;
-    }
-
-    /** @return true when every collectible species has been caught */
-    public boolean isCollectionComplete() {
-        return collection.isComplete(catalog.getCollectibleCount());
     }
 }

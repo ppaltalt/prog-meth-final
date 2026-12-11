@@ -1,114 +1,153 @@
 package fishing.ui;
 
 import fishing.logic.GameState;
-import fishing.model.Inventory;
 import fishing.model.NotEnoughPointsException;
 import fishing.model.Purchasable;
-import fishing.model.bait.Bait;
+import fishing.model.Inventory;
+import fishing.model.bait.BlueBait;
+import fishing.model.bait.GoldWormBait;
+import fishing.model.bait.MegaBait;
+import fishing.model.bait.WormBait;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JSpinner;
-import javax.swing.SpinnerNumberModel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.util.Map;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 
 /**
- * The shop. Lists everything for sale and lets the player buy it with points.
+ * The shop screen. Shows every item for sale and lets the player buy them with points.
  */
 public class ShopScreen extends GameScreen {
-
-    private final JLabel pointsLabel;
-    private final JLabel inventoryLabel;
-    private final JLabel messageLabel;
+    private Label pointsLabel;
+    private Label baitLabel;
+    private Label messageLabel;
 
     /**
+     * Creates the shop screen.
+     *
      * @param window the game window
      */
     public ShopScreen(GameWindow window) {
         super(window);
-        setLayout(new BorderLayout(0, 16));
-        setBorder(BorderFactory.createEmptyBorder(24, 48, 24, 48));
-        setBackground(new Color(40, 55, 85));
+        setBackground(makeBackground(Color.rgb(40, 55, 85)));
 
-        pointsLabel = createLabel("", Palette.HEADING_FONT);
-        inventoryLabel = createLabel("", Palette.BODY_FONT);
-        messageLabel = createLabel(" ", Palette.BODY_FONT);
+        BorderPane layout = new BorderPane();
+        layout.setPadding(new Insets(24, 48, 24, 48));
 
-        JPanel header = new JPanel(new BorderLayout());
-        header.setOpaque(false);
-        header.add(createLabel("Shop", Palette.TITLE_FONT), BorderLayout.WEST);
-        header.add(pointsLabel, BorderLayout.EAST);
-        add(header, BorderLayout.NORTH);
+        pointsLabel = makeLabel("", Palette.HEADING_FONT);
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox top = new HBox();
+        top.setAlignment(Pos.CENTER_LEFT);
+        top.getChildren().add(makeLabel("Shop", Palette.TITLE_FONT));
+        top.getChildren().add(gap);
+        top.getChildren().add(pointsLabel);
+        layout.setTop(top);
 
-        JPanel items = new JPanel();
-        items.setOpaque(false);
-        items.setLayout(new BoxLayout(items, BoxLayout.Y_AXIS));
-        for (Purchasable item : window.getGameState().getShop().getStock()) {
-            items.add(buildItemRow(item));
-            items.add(Box.createVerticalStrut(12));
+        VBox middle = new VBox(8);
+        middle.setPadding(new Insets(16, 0, 16, 0));
+        for (Purchasable item : window.getGame().getShop().getItems()) {
+            middle.getChildren().add(makeItemRow(item));
         }
-        inventoryLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        items.add(Box.createVerticalStrut(12));
-        items.add(inventoryLabel);
-        add(items, BorderLayout.CENTER);
+        baitLabel = makeLabel("", Palette.BODY_FONT);
+        VBox.setMargin(baitLabel, new Insets(8, 0, 0, 8));
+        middle.getChildren().add(baitLabel);
+        layout.setCenter(middle);
 
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setOpaque(false);
-        footer.add(messageLabel, BorderLayout.CENTER);
-        footer.add(createButton("Back", window::goBack), BorderLayout.EAST);
-        add(footer, BorderLayout.SOUTH);
+        messageLabel = makeLabel(" ", Palette.BODY_FONT);
+        Region bottomGap = new Region();
+        HBox.setHgrow(bottomGap, Priority.ALWAYS);
+        HBox bottom = new HBox();
+        bottom.setAlignment(Pos.CENTER_LEFT);
+        bottom.getChildren().add(messageLabel);
+        bottom.getChildren().add(bottomGap);
+        bottom.getChildren().add(makeBackButton());
+        layout.setBottom(bottom);
+
+        getChildren().add(layout);
     }
 
-    private JPanel buildItemRow(Purchasable item) {
-        RoundedPanel row = new RoundedPanel(new FlowLayout(FlowLayout.LEFT, 16, 4));
-        JSpinner quantity = new JSpinner(new SpinnerNumberModel(1, 1, 99, 1));
-        JButton buy = createButton("Buy", () -> buy(item, (Integer) quantity.getValue()));
-        row.add(createLabel(item.getName(), Palette.HEADING_FONT));
-        row.add(createLabel(item.getPrice() + " points each", Palette.BODY_FONT));
-        row.add(createLabel("Quantity:", Palette.BODY_FONT));
-        row.add(quantity);
-        row.add(buy);
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
+    private HBox makeItemRow(Purchasable item) {
+        HBox row = new HBox(16);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(8, 16, 8, 16));
+        row.setBackground(makeBackground(Palette.PANEL));
+
+        Spinner<Integer> amountSpinner = new Spinner<>(1, 99, 1);
+        amountSpinner.setPrefWidth(80);
+        amountSpinner.setEditable(true);
+        Button buyButton = makeButton("Buy");
+        buyButton.setOnAction(new BuyHandler(item, amountSpinner));
+
+        row.getChildren().add(makeLabel(item.getName(), Palette.HEADING_FONT));
+        row.getChildren().add(makeLabel(item.getPrice() + " points each", Palette.BODY_FONT));
+        row.getChildren().add(makeLabel("Amount:", Palette.BODY_FONT));
+        row.getChildren().add(amountSpinner);
+        row.getChildren().add(buyButton);
         return row;
     }
 
-    private void buy(Purchasable item, int quantity) {
-        GameState state = window.getGameState();
+    private void buy(Purchasable item, int amount) {
+        GameState game = window.getGame();
         try {
-            state.getShop().buy(state.getPlayer(), item, quantity);
-            messageLabel.setText("Bought " + quantity + " x " + item.getName() + ".");
+            game.getShop().buy(game.getPlayer(), item, amount);
+            messageLabel.setText("Bought " + amount + " " + item.getName() + ".");
             window.getSounds().play("buy");
         } catch (NotEnoughPointsException e) {
             messageLabel.setText(e.getMessage());
             window.getSounds().play("lost");
         }
-        refresh();
+        onEnter();
     }
 
     @Override
-    protected void refresh() {
-        GameState state = window.getGameState();
-        pointsLabel.setText("Points: " + state.getPlayer().getPoints());
-        Inventory inventory = state.getPlayer().getInventory();
-        StringBuilder text = new StringBuilder("<html><b>Your bait</b><br>Normal Bait: unlimited");
-        for (Map.Entry<Bait, Integer> entry : inventory.getAllBait().entrySet()) {
-            text.append("<br>").append(entry.getKey().getName()).append(": ").append(entry.getValue());
-        }
-        inventoryLabel.setText(text.append("</html>").toString());
+    public void onEnter() {
+        GameState game = window.getGame();
+        pointsLabel.setText("Points: " + game.getPlayer().getPoints());
+        Inventory inventory = game.getPlayer().getInventory();
+        baitLabel.setText("Your bait:   Normal Bait: unlimited   Blue Bait: " + inventory.getCount(new BlueBait())
+                + "   Wormfish: " + inventory.getCount(new WormBait())
+                + "   Mega Bait: " + inventory.getCount(new MegaBait())
+                + "   Gold Wormfish: " + inventory.getCount(new GoldWormBait()));
     }
 
     @Override
     public void onExit() {
         messageLabel.setText(" ");
+    }
+
+    /**
+     * Buys an item when its "Buy" button is clicked. Each row has its own handler
+     * so it knows which item and which amount box to use.
+     */
+    private class BuyHandler implements EventHandler<ActionEvent> {
+        private Purchasable item;
+        private Spinner<Integer> amountSpinner;
+
+        /**
+         * Creates the handler for one row.
+         *
+         * @param item the item in this row
+         * @param amountSpinner the amount box in this row
+         */
+        public BuyHandler(Purchasable item, Spinner<Integer> amountSpinner) {
+            this.item = item;
+            this.amountSpinner = amountSpinner;
+        }
+
+        @Override
+        public void handle(ActionEvent e) {
+            int amount = amountSpinner.getValue();
+            buy(item, amount);
+        }
     }
 }

@@ -1,186 +1,100 @@
-# Fishing Game Framework: Guide
+# Fishing Game: Guide
 
-This is the fishing game described in `README.md`. It runs as-is with 30 collectible fish,
-five baits and the full cast-bonus and line-balance minigame rules. The pictures for the
-example fish and the extra fish are already in `src/main/resources/images`.
+A simple fishing game. The goal is to catch all 30 fish. Which fish you can catch depends on the time on your computer's clock and the bait on the hook.
 
-It uses only plain Java 21 (Swing for the window, `javax.sound` for sound), so there is nothing
-extra to install. JUnit 5 is used for the tests and Gradle downloads it for you. The project
-includes the Gradle wrapper (`gradlew`, `gradlew.bat` and the `gradle/` folder), so you don't
-need to install Gradle: the first run downloads it. On Windows type `gradlew` instead of
-`./gradlew`.
+It uses Java 25 with **JavaFX 25** for the window (Stage, Scene, Canvas, AnimationTimer) and `javax.sound` for sound. You don't install JavaFX yourself: the `org.openjfx.javafxplugin` Gradle plugin downloads it, and JUnit 5 for the tests, the first time you build. The project includes the Gradle wrapper (`gradlew`, `gradlew.bat` and the `gradle/` folder), so you don't need to install Gradle. On Windows type `gradlew` instead of `./gradlew`.
 
 ## Run it
 
 | What | IntelliJ IDEA | Terminal |
 | --- | --- | --- |
 | Open the project | File > Open, pick the `fishing-game` folder (it loads as a Gradle project) | |
-| Play | Run `fishing.ui.Main`, or Gradle panel > Tasks > application > run | `./gradlew run` |
+| Play | Gradle panel > Tasks > application > run (or run `fishing.ui.Main`) | `./gradlew run` |
 | Run the tests | Right-click `src/test/java` > Run 'All Tests' | `./gradlew test` |
 | Build the jar | Gradle panel > Tasks > build > build | `./gradlew build` |
 | Start the jar | Double-click `build/libs/fishing-game-1.0.jar` | `java -jar build/libs/fishing-game-1.0.jar` |
 | Make the Javadoc | Gradle panel > Tasks > documentation > javadoc | `./gradlew javadoc` (output: `build/docs/javadoc`) |
 
-Eclipse works too: File > Import > Gradle > Existing Gradle Project.
+**The jar** has JavaFX for Windows, Linux and Apple Silicon Macs packed inside it (about 12 MB), so it runs from any folder with just Java 25 installed. When it starts, JavaFX prints `WARNING: Unsupported JavaFX configuration: classes were loaded from 'unnamed module'`. That only means JavaFX is inside the jar instead of on the module path; the game works normally. `Main` doesn't extend `Application` on purpose: `java -jar` refuses to start a jar whose main class is an `Application` when JavaFX is inside the jar, so `Main` calls `Application.launch(FishingApp.class)` instead.
 
-**Controls:** hold the left mouse button to charge a cast and release it to cast. Click the left
-mouse button when a fish bites to hook it. During the fight, hold the left mouse button to raise
-the catch zone and release it to let the zone sink. SPACE shocks the fish; a shock outside the
-catch zone is wasted but still starts the 3 second cooldown. Mouse clicks also choose bait, open
-the shop and the collection. The fight timer only appears once the minigame starts.
+## How to play
 
-**Cast bonus:** a wide gold band sits near the top of the power meter. Release inside it and the
-next fish you land is doubled: twice the points, or twice the bait from a special catch. The
-window is used up by one cast attempt. It only comes back after you land a fish, so missing it
-and re-casting does not let you retry immediately.
+1. **Cast:** hold the left mouse button on the lake. A power meter goes up and down. Let go to cast.
+2. **Cast bonus:** the gold part of the meter is the cast bonus window. Let go inside it and the next fish you catch counts twice (x2 points, or 2 baits for a bait fish). The window is used up by one cast, hit or miss, and only comes back after you catch a fish.
+3. **Wait:** after 3 to 10 seconds a fish takes the bait and a "!" appears over the bobber. Clicking before that reels the empty line back in.
+4. **Hook it:** click within half a second of the "!" or the fish swims away.
+5. **Minigame:** a black bar appears on the right. Hold left click to raise the Catch Zone, let go to drop it. Keep the fish inside the Catch Zone to fill the progress bar. A full bar catches the fish. You have 20 seconds (the hourglass), then the fish swims away.
+6. **Shock:** press SPACE to shock the fish. If the fish is in the Catch Zone the progress bar jumps up by 20%. Either way the shock then needs 3 seconds to recharge.
+7. Click to close the catch card or to try again after losing a fish.
 
-**During the fight:** the fish is shown as a generic picture for its rarity, so the species is a
-surprise until it is landed. The progress bar can fall to zero without losing the fish; only
-running out of time lets it get away.
+On the lake, click a bait slot (top left) to put it on the hook, + to open the shop, the book (bottom left) to see your collection, and the house or ESC for the menu. ESC also goes back from the shop and the collection, and ENTER on the menu starts fishing. The bait slots and the book are locked while a cast is under way.
 
-**Time:** the menu's *Time* drop-down switches from the real clock to a fixed Day, Afternoon or
-Night, so you can show night fish at any hour. The computer clock is mapped as Day 06:00-11:59,
-Afternoon 12:00-17:59 and Night 18:00-05:59.
+## The rules
 
-**Goal:** catch all 30 fish in the log book. The Wormfish and Gold Wormfish also give bait when
-you land them.
+**Time periods** (from the computer's clock). Each fish only bites in its own period.
+
+| Period | Clock time |
+| --- | --- |
+| Day | 6:00-11:59 |
+| Afternoon | 12:00-17:59 |
+| Night | 18:00-5:59 |
+
+**Baits** and the chance of each rarity biting:
+
+| Bait | How you get it | C | R | SR | SSR |
+| --- | --- | --- | --- | --- | --- |
+| Normal Bait | unlimited | 0.66 | 0.33 | 0.01 | 0 |
+| Blue Bait | shop, 100 points | 0 | 1 | 0 | 0 |
+| Wormfish | catch a Wormfish | 0 | 0.8 | 0.2 | 0 |
+| Mega Bait | shop, 500 points | 0 | 0 | 1 | 0 |
+| Gold Wormfish | catch a Gold Wormfish | 0 | 0.6 | 0.3 | 0.1 |
+
+If a rarity has no fish in the current period (for example SSR fish only bite at Night), it is skipped and the other chances are scaled up so they still add up to 1. The bait is used up when a fish takes it.
+
+**Points:** base points are 10 (C), 50 (R), 100 (SR) and 1000 (SSR). The Goldfish is a Rare fish worth 300. The points you get are `floor(basePoints * (1 + discoveredFish * 0.08))`, where `discoveredFish` is how many different fish you had caught before this one. The Wormfish and Gold Wormfish give their bait instead of points.
+
+**Behaviours** in the minigame: Bobbing (up and down), Sinking (sinks to the bottom, then jumps up to a random height), Jolting (sudden jumps), Hiding (fades out for a while) and Tricking (makes see-through clones). Each fish gets a behaviour set from its rarity and period:
+
+| Rarity \ Period | Day | Afternoon | Night |
+| --- | --- | --- | --- |
+| C | GENTLE | QUICK | SINKING |
+| R | BOB_AND_HIDE | BOB_AND_JOLT | BOB_AND_JOLT |
+| SR | RESTLESS | RESTLESS | TRICKY |
+| SSR | - | - | SSR_MOVES |
+
+GENTLE and QUICK are bobbing (QUICK is faster), SINKING is sinking, BOB_AND_HIDE is bobbing + hiding, BOB_AND_JOLT is bobbing + jolting, RESTLESS is bobbing + jolting + sinking, TRICKY is bobbing + jolting + 2 clones, and SSR_MOVES is bobbing + jolting + hiding + 5 clones. In the minigame every fish is drawn with its rarity's picture, so you only see which fish it is once you catch it.
 
 ## How the code is laid out
 
 ```
 src/main/java/fishing/
-  model/            the game's data, no window code
-    Rarity, TimeOfDay, Player, Inventory, FishCollection,
-    Purchasable, CatchReward, NotEnoughPointsException
-    fish/           abstract Fish + the 30 species + Wormfish/GoldWormfish special catches
+  model/            the game's data (no JavaFX code)
+    Rarity, TimeOfDay, Player, Inventory, FishCollection, Purchasable, NotEnoughPointsException
+    fish/           abstract Fish + one class for each of the 30 fish
     bait/           abstract Bait + NormalBait, BlueBait, WormBait, MegaBait, GoldWormBait
-    behavior/       FishBehavior + Bobbing, Jolting, Darting, Sinking, Tricking, Hiding
-  logic/            the rules, no window code
-    FishingSession        one cast from start to finish (the main state machine)
-    LineBalanceMinigame   the fight, catch zone, shock and timeout
-    CatchPicker           which fish bites (bait rarity table, then the clock)
-    CastMeter, Shop, FishCatalog, GameState, GameClock (+ SystemGameClock, FixedGameClock),
-    FishingPhase, MinigameResult, FishingEventListener
-  ui/               Swing screens: GameWindow, GameScreen + Menu/Fishing/Shop/Collection screens
+    behavior/       FishBehavior and FishAppearance interfaces, GhostClone,
+                    Bobbing, Sinking, Jolting, Hiding and Tricking behaviours, BehaviorSet
+  logic/            the rules (no JavaFX code)
+    FishingSession        one cast from start to end
+    LineBalanceMinigame   the minigame
+    CatchPicker           picks which fish bites (rarity from the bait table, then a fish from this period)
+    CastMeter, Shop, FishCatalog, GameState, GameClock, FishingPhase
+  ui/               JavaFX: Main, FishingApp, GameWindow, GameScreen + Menu/Fishing/Shop/Collection
+                    screens, Palette. The lake screen is one Canvas drawn by ScreenPart subclasses:
+                    LakeScene, CastPowerBar, BaitPanel, Hud, FishingBar, CatchCard
   util/             SoundManager, ImageLoader
 src/main/resources/
-  sounds/           placeholder .wav effects (replace them with better ones any time)
-  images/           fish and UI pictures (see images/README.txt)
-src/test/java/      JUnit tests for every model and logic class
+  sounds/           .wav sound effects
+  images/           pictures (see images/README.txt)
+src/test/java/      JUnit tests for the model and logic classes
 ```
 
-`model` and `logic` never touch the window, so everything in them can be unit tested. The screens
-only send mouse clicks and SPACE presses to `FishingSession` and draw what it reports.
-
-## The rules in one place
-
-### Rarities and points
-
-| Rarity | Base points | Notes |
-| --- | --- | --- |
-| Common | 10 | Easiest to hook and land |
-| Rare | 50 | Faster, shorter hook window |
-| SR | 100 | Faster again |
-| SSR | 1000 | Hardest and worth the most |
-
-Of the 30 collectible fish, 15 are Common, 7 are Rare, 6 are SR and 2 are SSR.
-
-The points a catch awards are
-`floor(basePoints * (1 + discoveredFish * 0.08))`, where `discoveredFish` is the number of
-unique species already in the collection. A cast bonus doubles the result. A fish can override
-its base points; `Goldfish` is a Rare fish with a x2 point value, so it is worth 100.
-
-### Bait
-
-| Bait | How to get it | Common | Rare | SR | SSR |
-| --- | --- | --- | --- | --- | --- |
-| Normal Bait | Always available | 0.66 | 0.33 | 0.01 | 0 |
-| Blue Bait | Free for now | 0 | 1.00 | 0 | 0 |
-| Wormfish | Catch a Wormfish | 0 | 0.80 | 0.20 | 0 |
-| Mega Bait | 500 points in the shop | 0 | 0 | 1.00 | 0 |
-| Gold Wormfish | Catch a Gold Wormfish | 0 | 0.60 | 0.30 | 0.10 |
-
-If a rarity has no fish active at the current time, it is skipped and the remaining chances are
-scaled back up so they still add to 1.
+**Inheritance:** `Fish` -> 30 fish classes, `Bait` -> 5 baits, `ScreenPart` -> the lake screen parts, `GameScreen` -> the screens. **Interfaces:** `FishBehavior` (every behaviour), `FishAppearance` (Hiding and Tricking, which change how the fish looks), `Purchasable` (the shop items). **Polymorphism:** the minigame adds up `move()` from a list of `FishBehavior` without knowing which kinds they are; `Fish.onCaught()` gives points, but `Wormfish` and `GoldWormfish` override it to give bait; `Goldfish` overrides `getBasePoints()`; the shop sells any `Purchasable`.
 
 ## Add a fish
 
-1. Make a class that extends `Fish` (copy `Carp.java`), or add a `ConfigFish` entry to
-   `FishCatalog.createDefault()` for a simple species:
+1. Copy `Trout.java` in `model/fish`, rename it, and change the constructor. Use the behaviour set from the table for its rarity and period.
+2. Add `allFish.add(new YourFish());` in the `FishCatalog()` constructor.
+3. Put its picture in `src/main/resources/images/Fish/`.
 
-```java
-new ConfigFish("Burbot", Rarity.RARE, "23.png",
-        random -> List.of(new BobbingBehavior(0.20, 2.5),
-                new JoltingBehavior(0.20, 1.5, 3.0, random)),
-        TimeOfDay.NIGHT)
-```
-
-   Leave out the times to make a fish active all day. Override `getBasePoints()` for a fish
-   worth more or less than its rarity's normal value.
-
-2. Add the fish to the list in `FishCatalog.createDefault()`. The collection, shop, picker and
-   UI all read from that list automatically.
-3. Put its picture in `src/main/resources/images/Fish`, or let `FishArt` draw a placeholder
-   shape in the rarity's colour.
-4. The test `everyFishInTheGameHasBehavioursAndAPicture` checks every fish you add.
-
-## Add a behaviour
-
-Make a class that implements `FishBehavior`. Its `move` method gets the frame time and the
-fish's position (0 = bottom, 1 = top) and returns how far to move the fish. Behaviours are added
-together, so each one only needs to do one thing. If the behaviour also changes how the fish
-looks, implement `FishAppearance` as `TrickingBehavior` and `HidingBehavior` do; the minigame
-then reports the fish's opacity and any clone offsets to the screen. Add a test for it in
-`BehaviorTest`.
-
-## Add a shop item or a bait
-
-Make a class that implements `Purchasable` (name, price, and what happens when it is bought),
-then add it to `Shop.createDefault()`. A bait that is sold also extends `Bait`, passing its
-rarity table to the constructor. The shop screen lists stock automatically.
-
-## Tune the difficulty
-
-| What | Where |
-| --- | --- |
-| Base points, hook window, bar size, fish speed, meter fill rate | `Rarity` |
-| Bar lift, gravity, bounce, meter start and drain, fight time, shock boost and cooldown | `LineBalanceMinigame` |
-| Wait time, number of fake nibbles | `FishingSession` |
-| Power meter speed and cast-bonus window | `CastMeter` |
-| Bait prices | `BlueBait.PRICE`, `MegaBait.PRICE` |
-
-## Where the OOP topics are (for the report)
-
-**Inheritance**
-- `Fish` is abstract and every species extends it (directly or through `ConfigFish`), so name,
-  rarity, times and the default catch code are written once.
-- `Bait` is abstract and each bait extends it, so the rarity table and equality are shared.
-- `GameScreen` extends `JPanel` and every screen extends `GameScreen`.
-- `NotEnoughPointsException` extends `Exception`, so a failed purchase is a checked error.
-
-**Interface**
-- `FishBehavior`: each movement pattern is a separate class, and a fish can have any mix.
-- `FishAppearance`: an optional interface a behaviour implements to add clones or flashing.
-- `Purchasable`: the shop sells anything that implements it, so new items don't change the shop.
-- `GameClock`: the game can read the real clock or a fixed one without knowing which.
-- `FishingEventListener`: the logic tells the screen what happened, without depending on it.
-
-**Polymorphism**
-- `LineBalanceMinigame.moveFish` calls `move()` on each behaviour without knowing its class.
-- `FishingSession` calls `fish.onCaught()`: a normal fish gives points, `Wormfish` overrides it
-  to give bait instead.
-- `CatchPicker` asks each bait for its rarity table, so a new bait needs no picker changes.
-- `Player.consumeEquippedBait` calls `isUnlimited()`, which each bait answers differently.
-- `GameWindow.showScreen` calls `onEnter()` / `refresh()` on whichever screen it is.
-
-**Access modifiers**
-- Fields are `private` with getters, so nothing outside a class can put it in a bad state.
-- `Fish` and `Bait` constructors are `protected`: only subclasses can call them.
-- `GameScreen.window` and its helpers are `protected`: screens need them, other classes don't.
-- Tuning numbers are `public static final` constants, so tests can read them.
-
-## Still to do
-
-- [ ] Optional: better sounds, background music, saving progress to a file.
-- [ ] Optional: more unique pictures for the numbered fish.
-- [ ] Report: user manual, UML (the packages above map straight to a class diagram), Javadoc.
+The tests `everyFishHasBehaviorsAndAPicture` and `everyFishUsesTheBehaviorSetFromTheTable` check every fish in the catalog.

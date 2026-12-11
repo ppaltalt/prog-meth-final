@@ -1,21 +1,21 @@
 package fishing.logic;
 
 /**
- * The steps of one cast, in order.
+ * The steps of one cast, in the order they happen.
  */
 public enum FishingPhase {
-    /** Waiting for the player to press the left mouse button. */
+    /** Waiting for the player to hold the left mouse button. */
     READY,
-    /** The left mouse button is held and the power meter is sweeping. */
+    /** The mouse button is held and the power meter is moving. */
     CHARGING,
-    /** The bobber is in the water. Fake nibbles may happen. */
+    /** The bobber is in the water, waiting for a fish to take the bait. */
     WAITING,
-    /** A fish is biting. The player must click before the hook window ends. */
+    /** A fish took the bait. The player has a small window to click. */
     BITE,
-    /** The line-balance fight is on. */
+    /** The player clicked in time and the minigame is running. */
     FIGHTING,
-    /** The fish was landed. The catch card is showing. */
+    /** Got the fish, showing the catch card. */
     CAUGHT,
-    /** The fish got away or stole the bait. */
+    /** The fish swam away. */
     LOST
 }

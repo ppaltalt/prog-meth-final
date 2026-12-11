@@ -1,43 +1,47 @@
 package fishing.util;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
+import javafx.scene.image.Image;
+
 import java.net.URL;
 import java.util.HashMap;
-import java.util.Map;
 
 /**
- * Loads pictures from resources/images and keeps them so each file is read only once.
- * A missing picture returns null, and the screens draw a placeholder shape instead.
+ * Loads pictures from the images folder in resources. Each picture is only loaded
+ * once and then kept in a HashMap.
  */
 public class ImageLoader {
-
-    private static final String IMAGE_FOLDER = "/images/";
-
-    private final Map<String, BufferedImage> cache = new HashMap<>();
+    private HashMap<String, Image> images = new HashMap<>();
 
     /**
-     * @param path the file's path inside resources/images, such as "Fish/carp.png"
-     * @return the picture, or null if the file is missing
+     * Creates an image loader with no pictures loaded yet.
      */
-    public BufferedImage get(String path) {
-        if (!cache.containsKey(path)) {
-            cache.put(path, load(path));
-        }
-        return cache.get(path);
+    public ImageLoader() {
     }
 
-    private BufferedImage load(String path) {
-        URL url = ImageLoader.class.getResource(IMAGE_FOLDER + path);
+    /**
+     * Gets a picture.
+     *
+     * @param path the path inside the images folder, like "Fish/00.png"
+     * @return the picture, or null if it couldn't be loaded
+     */
+    public Image get(String path) {
+        if (!images.containsKey(path)) {
+            images.put(path, load(path));
+        }
+        return images.get(path);
+    }
+
+    private Image load(String path) {
+        URL url = getClass().getResource("/images/" + path);
         if (url == null) {
+            System.out.println("Missing image: " + path);
             return null;
         }
-        try {
-            return ImageIO.read(url);
-        } catch (IOException e) {
-            System.err.println("Could not read image " + path + ": " + e.getMessage());
+        Image image = new Image(url.toExternalForm());
+        if (image.isError()) {
+            System.out.println("Could not load image " + path);
             return null;
         }
+        return image;
     }
 }

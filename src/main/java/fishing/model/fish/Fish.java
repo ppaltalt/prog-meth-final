@@ -1,106 +1,66 @@
 package fishing.model.fish;
 
-import fishing.model.CatchReward;
-import fishing.model.FishCollection;
 import fishing.model.Player;
 import fishing.model.Rarity;
 import fishing.model.TimeOfDay;
 import fishing.model.behavior.FishBehavior;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Objects;
+import java.util.ArrayList;
 import java.util.Random;
-import java.util.Set;
 
 /**
- * A fish species. Each of the game's fish is its own subclass that sets its name, rarity,
- * active times and the behaviours it uses in the minigame.
+ * Base class for every fish in the game. Each fish is a subclass that gives its name,
+ * rarity, picture, time period, description and how it moves in the minigame.
  */
 public abstract class Fish {
+    /** How much each discovered fish adds to the points (0.08 means +8%). */
+    public static final double DISCOVERY_BONUS = 0.08;
 
-    /** Share added to a catch's points for every unique species already discovered. */
-    public static final double DISCOVERY_BONUS_PER_FISH = 0.08;
-
-    private final String name;
-    private final Rarity rarity;
-    private final String imageFile;
-    private final String description;
-    private final Set<TimeOfDay> activeTimes;
+    private String name;
+    private Rarity rarity;
+    private String imageFile;
+    private TimeOfDay time;
+    private String description;
 
     /**
-     * @param name the name shown to the player
-     * @param rarity how rare the fish is
-     * @param imageFile its picture's file name in resources/images/Fish, such as "carp.png"
-     * @param description the short flavour text shown on the catch card and in the collection
-     * @param activeTimes when it can bite; pass none for "all day"
+     * Only subclasses call this.
+     *
+     * @param name the fish's name
+     * @param rarity how rare it is
+     * @param imageFile the picture's file name in images/Fish, like "00.png"
+     * @param time the only time period when it bites
+     * @param description the short text shown when it is caught
      */
-    protected Fish(String name, Rarity rarity, String imageFile, String description,
-                   TimeOfDay... activeTimes) {
-        this.name = Objects.requireNonNull(name);
-        this.rarity = Objects.requireNonNull(rarity);
+    protected Fish(String name, Rarity rarity, String imageFile, TimeOfDay time, String description) {
+        this.name = name;
+        this.rarity = rarity;
         this.imageFile = imageFile;
-        this.description = Objects.requireNonNull(description);
-        if (activeTimes.length == 0) {
-            this.activeTimes = EnumSet.allOf(TimeOfDay.class);
-        } else {
-            this.activeTimes = EnumSet.copyOf(Arrays.asList(activeTimes));
-        }
-    }
-
-    /** @return the name shown to the player */
-    public String getName() {
-        return name;
-    }
-
-    /** @return how rare the fish is */
-    public Rarity getRarity() {
-        return rarity;
-    }
-
-    /** @return its picture's file name in resources/images/Fish */
-    public String getImageFile() {
-        return imageFile;
-    }
-
-    /** @return the flavour text shown on the catch card and in the collection */
-    public String getDescription() {
-        return description;
-    }
-
-    /** @return when it can bite; read-only */
-    public Set<TimeOfDay> getActiveTimes() {
-        return Collections.unmodifiableSet(activeTimes);
+        this.time = time;
+        this.description = description;
     }
 
     /**
-     * @param time a time of day
-     * @return true if the fish can bite then
+     * Makes the behaviours this fish uses in the minigame. New objects are made
+     * for every fight because the behaviours keep their own timers.
+     *
+     * @param random random number generator for behaviours that need it
+     * @return the list of behaviours
+     */
+    public abstract ArrayList<FishBehavior> createBehaviors(Random random);
+
+    /**
+     * Checks if the fish bites in this time period.
+     *
+     * @param time the time period
+     * @return true if it bites then
      */
     public boolean isActiveAt(TimeOfDay time) {
-        return activeTimes.contains(time);
+        return this.time == time;
     }
 
     /**
-     * Makes new behaviour objects for one minigame fight. Each fish class decides how it moves.
-     *
-     * @param random source of randomness for behaviours that need it
-     * @return the behaviours, at least one
-     */
-    public abstract List<FishBehavior> createBehaviors(Random random);
-
-    /**
-     * @return true if this counts toward the collection; special catches return false
-     */
-    public boolean isCollectible() {
-        return true;
-    }
-
-    /**
-     * The points this fish is worth before the discovery bonus. Most fish use their rarity's
-     * base points; a special fish can override this.
+     * Gets the points this fish is worth before the discovery bonus. Most fish use their
+     * rarity's base points, but a special fish can override this.
      *
      * @return the base points
      */
@@ -109,45 +69,90 @@ public abstract class Fish {
     }
 
     /**
-     * Applies the discovery bonus and, if earned, the cast bonus.
+     * Works out the points for catching this fish:
+     * floor(basePoints * (1 + discoveredFish * 0.08)), doubled if the cast bonus was hit.
      *
-     * @param discoveredFish how many unique species the player had already discovered
-     * @param castBonus true if the cast bonus doubles this catch
-     * @return the points to award
+     * @param discoveredFish how many different fish the player had discovered before this catch
+     * @param castBonus true if the cast bonus is used on this catch
+     * @return the points
      */
-    public int pointsFor(int discoveredFish, boolean castBonus) {
-        int points = (int) Math.floor(getBasePoints() * (1 + discoveredFish * DISCOVERY_BONUS_PER_FISH));
-        return castBonus ? points * 2 : points;
+    public int getPoints(int discoveredFish, boolean castBonus) {
+        int points = (int) Math.floor(getBasePoints() * (1 + (float) discoveredFish * DISCOVERY_BONUS));
+        if (castBonus) {
+            points = points * 2;
+        }
+        return points;
     }
 
     /**
-     * What happens when this fish is landed. By default the player earns points and the species
-     * goes in the collection. Special catches override this.
+     * Called when the player lands this fish. A normal fish gives the player points.
+     * Bait fish override this to give bait instead.
      *
      * @param player the player who caught it
-     * @param collection the player's collection
-     * @param random source of randomness
-     * @return what the player got, for the catch card
+     * @param discoveredFish how many different fish the player had discovered before this catch
+     * @param castBonus true if the cast bonus is used on this catch
+     * @return the points the player got
      */
-    public CatchReward onCaught(Player player, FishCollection collection, Random random) {
-        return onCaught(player, collection, random, false);
+    public int onCaught(Player player, int discoveredFish, boolean castBonus) {
+        int points = getPoints(discoveredFish, castBonus);
+        player.addPoints(points);
+        return points;
     }
 
     /**
-     * What happens when this fish is landed, taking the cast bonus into account.
+     * Gets the message shown after catching this fish.
      *
-     * @param player the player who caught it
-     * @param collection the player's collection
-     * @param random source of randomness
-     * @param castBonus true if the cast bonus doubles points and bait rewards
-     * @return what the player got, for the catch card
+     * @param points the points the player got
+     * @param castBonus true if the cast bonus was used on this catch
+     * @return the message
      */
-    public CatchReward onCaught(Player player, FishCollection collection, Random random, boolean castBonus) {
-        int points = pointsFor(collection.getSpeciesCaught(), castBonus);
-        player.earn(points);
-        boolean isNew = collection.record(this);
-        String message = name + " caught! +" + points + " points";
-        return new CatchReward(this, points, isNew, message);
+    public String getCatchMessage(int points, boolean castBonus) {
+        return name + " caught! +" + points + " points";
+    }
+
+    /**
+     * Gets the fish's name.
+     *
+     * @return the name
+     */
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * Gets the fish's rarity.
+     *
+     * @return the rarity
+     */
+    public Rarity getRarity() {
+        return rarity;
+    }
+
+    /**
+     * Gets the file name of the fish's picture.
+     *
+     * @return the image file name
+     */
+    public String getImageFile() {
+        return imageFile;
+    }
+
+    /**
+     * Gets the time period when this fish bites.
+     *
+     * @return the time period
+     */
+    public TimeOfDay getTime() {
+        return time;
+    }
+
+    /**
+     * Gets the short text shown when the fish is caught.
+     *
+     * @return the description
+     */
+    public String getDescription() {
+        return description;
     }
 
     @Override

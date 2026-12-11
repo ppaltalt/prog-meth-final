@@ -1,233 +1,301 @@
 package fishing.logic;
 
-import fishing.model.fish.Fish;
 import fishing.model.behavior.FishAppearance;
 import fishing.model.behavior.FishBehavior;
 import fishing.model.behavior.GhostClone;
+import fishing.model.fish.Fish;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
- * The line-balance fight. The fish moves along a vertical track using its behaviours. The player
- * holds the left mouse button to push the catch zone up and lets go to let it sink. While the fish
- * is inside the zone the catch meter fills; while it is outside, the meter drains. If the fight
- * runs out of time the fish escapes.
- * <p>
- * SPACE shocks the fish: it adds a large chunk to the catch meter when the fish is in the catch
- * zone. The player can shock at any time, but a shock outside the zone is wasted, and either way
- * the shock then has a cooldown.
- * <p>
- * The catch meter can fall to zero without the fish escaping: only running out of time makes the
- * fish get away.
- * <p>
- * Positions run from 0.0 (bottom of the track) to 1.0 (top). This class has no drawing code,
- * so it can be tested on its own.
+ * The fishing minigame. The fish moves up and down a vertical track and the player holds
+ * the left mouse button to move the Catch Zone up (it falls when the button is let go).
+ * The progress bar fills while the fish is inside the Catch Zone and goes down when it's outside.
+ * A full progress bar catches the fish. If the time runs out the fish swims away.
+ * SPACE shocks the fish: it adds a big chunk of progress, but only if the fish is in the
+ * Catch Zone, and then it has a 3 second cooldown.
+ * Positions go from 0.0 (bottom) to 1.0 (top).
  */
 public class LineBalanceMinigame {
-
-    /** Catch meter at the start of a fight. */
+    /** How full the progress bar is at the start. */
     public static final double START_PROGRESS = 0.30;
-    /** Share of the meter lost per second while the fish is outside the bar. */
-    public static final double DRAIN_PER_SECOND = 0.10;
-    /** How fast the bar speeds up while the mouse is held, in track units per second squared. */
-    public static final double LIFT_ACCELERATION = 3.0;
-    /** How fast the bar speeds up downward when the mouse is released. */
+    /** How much the progress bar goes down per second when the fish is outside the Catch Zone. */
+    public static final double DRAIN_RATE = 0.10;
+    /** How fast the Catch Zone speeds up when the mouse is held. */
+    public static final double LIFT = 3.0;
+    /** How fast the Catch Zone falls when the mouse is not held. */
     public static final double GRAVITY = 2.5;
-    /** The bar's top speed, in track units per second. */
-    public static final double MAX_BAR_SPEED = 1.2;
-    /** Share of its speed the bar keeps when it bounces off the bottom. */
-    public static final double BOUNCE = 0.3;
-    /** How long the player has to land the fish before it gets away. */
-    public static final double FIGHT_SECONDS = 20.0;
-    /** How much the catch meter gains from a successful shock. */
+    /** The Catch Zone can't go faster than this. */
+    public static final double MAX_SPEED = 1.2;
+    /** How long the player has to catch the fish, in seconds. */
+    public static final double TIME_LIMIT = 20.0;
+    /** How much progress a shock adds. */
     public static final double SHOCK_BOOST = 0.20;
-    /** Seconds between shocks. */
-    public static final double SHOCK_COOLDOWN_SECONDS = 3.0;
+    /** Seconds the player has to wait between shocks. */
+    public static final double SHOCK_COOLDOWN = 3.0;
 
-    private final Fish fish;
-    private final List<FishBehavior> behaviors;
-    private final double barSize;
+    private Fish fish;
+    private ArrayList<FishBehavior> behaviors;
+    private double barSize;
 
     private double fishPosition = 0.5;
     private double barPosition = 0.5;
-    private double barVelocity;
+    private double barSpeed = 0;
     private double progress = START_PROGRESS;
-    private double lastFishMove;
-    private double timeLeft = FIGHT_SECONDS;
-    private double shockCooldown;
-    private MinigameResult result = MinigameResult.IN_PROGRESS;
+    private double timeLeft = TIME_LIMIT;
+    private double shockCooldown = 0;
+    private boolean caught = false;
+    private boolean escaped = false;
 
     /**
-     * @param fish the hooked fish; its rarity sets the bar size, speed and fill rate
-     * @param behaviors how the fish moves, usually {@code fish.createBehaviors(random)}
+     * Starts a fight with a fish.
+     *
+     * @param fish the hooked fish (its rarity decides the Catch Zone size and the fish's speed)
+     * @param behaviors how the fish moves
      */
-    public LineBalanceMinigame(Fish fish, List<FishBehavior> behaviors) {
+    public LineBalanceMinigame(Fish fish, ArrayList<FishBehavior> behaviors) {
         this.fish = fish;
-        this.behaviors = List.copyOf(behaviors);
-        this.barSize = fish.getRarity().getBarSize();
+        this.behaviors = behaviors;
+        barSize = fish.getRarity().getBarSize();
     }
 
     /**
-     * Runs one frame of the fight.
+     * Runs one frame of the minigame. Does nothing once the fight is over.
      *
-     * @param dt seconds since the last frame
-     * @param reeling true while the left mouse button is held
-     * @return how the fight stands after this frame
+     * @param dt time since the last frame in seconds
+     * @param mouseHeld true if the player is holding the left mouse button
      */
-    public MinigameResult update(double dt, boolean reeling) {
-        if (result != MinigameResult.IN_PROGRESS) {
-            return result;
+    public void update(double dt, boolean mouseHeld) {
+        if (isOver()) {
+            return;
         }
-        timeLeft = Math.max(0, timeLeft - dt);
-        shockCooldown = Math.max(0, shockCooldown - dt);
-        moveBar(dt, reeling);
+        timeLeft -= dt;
+        if (timeLeft < 0) {
+            timeLeft = 0;
+        }
+        shockCooldown -= dt;
+        if (shockCooldown < 0) {
+            shockCooldown = 0;
+        }
+        moveBar(dt, mouseHeld);
         moveFish(dt);
-        updateProgress(dt);
-        if (result == MinigameResult.IN_PROGRESS && timeLeft <= 0) {
-            result = MinigameResult.ESCAPED;
+
+        if (isFishInBar()) {
+            progress += fish.getRarity().getFillRate() * dt;
+        } else {
+            progress -= DRAIN_RATE * dt;
         }
-        return result;
+        if (progress < 0) {
+            progress = 0;
+        }
+        if (progress >= 1) {
+            progress = 1;
+            caught = true;
+        } else if (timeLeft <= 0) {
+            escaped = true;
+        }
     }
 
     /**
-     * Shocks the fish. The shock is used up even if the fish is outside the catch zone, in which
-     * case it adds nothing; that is the risk of shocking at the wrong moment.
+     * Shocks the fish. The shock is used up even when the fish is outside the Catch Zone,
+     * but then it adds nothing.
      *
-     * @return true if the shock was used, false if the fight is over or the cooldown is running
+     * @return true if the shock was used, false if it is still cooling down or the fight is over
      */
     public boolean shock() {
-        if (result != MinigameResult.IN_PROGRESS || shockCooldown > 0) {
+        if (!canShock()) {
             return false;
         }
-        shockCooldown = SHOCK_COOLDOWN_SECONDS;
+        shockCooldown = SHOCK_COOLDOWN;
         if (isFishInBar()) {
-
-            progress = Math.min(1.0, progress + SHOCK_BOOST);
-            if (progress >= 1.0) {
-                result = MinigameResult.CAUGHT;
+            progress += SHOCK_BOOST;
+            if (progress >= 1) {
+                progress = 1;
+                caught = true;
             }
         }
         return true;
     }
 
-    private void moveBar(double dt, boolean reeling) {
-        barVelocity += (reeling ? LIFT_ACCELERATION : -GRAVITY) * dt;
-        barVelocity = clamp(barVelocity, -MAX_BAR_SPEED, MAX_BAR_SPEED);
-        barPosition += barVelocity * dt;
+    private void moveBar(double dt, boolean mouseHeld) {
+        if (mouseHeld) {
+            barSpeed += LIFT * dt;
+        } else {
+            barSpeed -= GRAVITY * dt;
+        }
+        if (barSpeed > MAX_SPEED) {
+            barSpeed = MAX_SPEED;
+        }
+        if (barSpeed < -MAX_SPEED) {
+            barSpeed = -MAX_SPEED;
+        }
+        barPosition += barSpeed * dt;
+
         double half = barSize / 2;
         if (barPosition < half) {
             barPosition = half;
-            barVelocity = -barVelocity * BOUNCE;
-        } else if (barPosition > 1 - half) {
+            barSpeed = -barSpeed * 0.3;
+        }
+        if (barPosition > 1 - half) {
             barPosition = 1 - half;
-            barVelocity = 0;
+            barSpeed = 0;
         }
     }
 
     private void moveFish(double dt) {
-        double fishDt = dt * fish.getRarity().getSpeedMultiplier();
-        double move = 0;
+        double fishDt = dt * fish.getRarity().getSpeed();
+        double total = 0;
         for (FishBehavior behavior : behaviors) {
-            move += behavior.move(fishDt, fishPosition);
+            total += behavior.move(fishDt, fishPosition);
         }
-        double before = fishPosition;
-        fishPosition = clamp(fishPosition + move, 0, 1);
-        lastFishMove = fishPosition - before;
-    }
-
-    private void updateProgress(double dt) {
-        if (isFishInBar()) {
-            progress += fish.getRarity().getFillPerSecond() * dt;
-        } else {
-            progress -= DRAIN_PER_SECOND * dt;
+        fishPosition += total;
+        if (fishPosition < 0) {
+            fishPosition = 0;
         }
-        if (progress >= 1) {
-            progress = 1;
-            result = MinigameResult.CAUGHT;
-        } else if (progress < 0) {
-            progress = 0;
+        if (fishPosition > 1) {
+            fishPosition = 1;
         }
     }
 
-    private static double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
-    }
-
-    /** @return true if the fish is inside the line bar */
+    /**
+     * Checks if the fish is inside the Catch Zone.
+     *
+     * @return true if the fish is in the Catch Zone
+     */
     public boolean isFishInBar() {
         return Math.abs(fishPosition - barPosition) <= barSize / 2;
     }
 
-    /** @return true if the shock is ready to use right now */
+    /**
+     * Checks if the shock can be used right now.
+     *
+     * @return true if the cooldown is over and the fight is still going
+     */
     public boolean canShock() {
-        return result == MinigameResult.IN_PROGRESS && shockCooldown <= 0;
+        return !isOver() && shockCooldown <= 0;
     }
 
-    /** @return the hooked fish */
-    public Fish getFish() {
-        return fish;
+    /**
+     * Checks if the progress bar is full.
+     *
+     * @return true if the fish was caught
+     */
+    public boolean isCaught() {
+        return caught;
     }
 
-    /** @return the fish's position, 0.0 (bottom) to 1.0 (top) */
-    public double getFishPosition() {
-        return fishPosition;
+    /**
+     * Checks if the time ran out.
+     *
+     * @return true if the fish swam away
+     */
+    public boolean isEscaped() {
+        return escaped;
     }
 
-    /** @return the centre of the line bar, 0.0 (bottom) to 1.0 (top) */
-    public double getBarPosition() {
-        return barPosition;
+    /**
+     * Checks if the fight has ended either way.
+     *
+     * @return true if caught or escaped
+     */
+    public boolean isOver() {
+        return caught || escaped;
     }
 
-    /** @return the bar's height as a share of the track */
-    public double getBarSize() {
-        return barSize;
-    }
-
-    /** @return the catch meter, 0.0 to 1.0 */
-    public double getProgress() {
-        return progress;
-    }
-
-    /** @return how far the fish moved in the last frame; a big value means it jolted */
-    public double getLastFishMove() {
-        return lastFishMove;
-    }
-
-    /** @return seconds left before the fish escapes */
-    public double getTimeLeft() {
-        return timeLeft;
-    }
-
-    /** @return seconds until the next shock is ready */
-    public double getShockCooldown() {
-        return shockCooldown;
-    }
-
-    /** @return how opaque the fish should be drawn, 0.0 to 1.0 */
+    /**
+     * Gets how see-through the fish should be drawn. Behaviours like HidingBehavior change this.
+     *
+     * @return the opacity, 0.0 to 1.0
+     */
     public double getFishOpacity() {
         double opacity = 1.0;
         for (FishBehavior behavior : behaviors) {
-            if (behavior instanceof FishAppearance appearance) {
-                opacity = Math.min(opacity, appearance.getOpacity());
+            if (behavior instanceof FishAppearance) {
+                FishAppearance appearance = (FishAppearance) behavior;
+                if (appearance.getOpacity() < opacity) {
+                    opacity = appearance.getOpacity();
+                }
             }
         }
         return opacity;
     }
 
-    /** @return ghost copies to draw, each with its own offset and opacity; empty if none */
-    public List<GhostClone> getGhostClones() {
-        List<GhostClone> clones = new ArrayList<>();
+    /**
+     * Gets the clones to draw, from behaviours like TrickingBehavior.
+     *
+     * @return the clones, empty if there are none
+     */
+    public ArrayList<GhostClone> getGhostClones() {
+        ArrayList<GhostClone> clones = new ArrayList<>();
         for (FishBehavior behavior : behaviors) {
-            if (behavior instanceof FishAppearance appearance) {
+            if (behavior instanceof FishAppearance) {
+                FishAppearance appearance = (FishAppearance) behavior;
                 clones.addAll(appearance.getGhostClones());
             }
         }
-        return List.copyOf(clones);
+        return clones;
     }
 
-    /** @return how the fight stands */
-    public MinigameResult getResult() {
-        return result;
+    /**
+     * Gets the hooked fish.
+     *
+     * @return the fish
+     */
+    public Fish getFish() {
+        return fish;
+    }
+
+    /**
+     * Gets the fish's position on the track.
+     *
+     * @return the position, 0.0 to 1.0
+     */
+    public double getFishPosition() {
+        return fishPosition;
+    }
+
+    /**
+     * Gets the middle of the Catch Zone.
+     *
+     * @return the Catch Zone position, 0.0 to 1.0
+     */
+    public double getBarPosition() {
+        return barPosition;
+    }
+
+    /**
+     * Gets the height of the Catch Zone.
+     *
+     * @return the Catch Zone size
+     */
+    public double getBarSize() {
+        return barSize;
+    }
+
+    /**
+     * Gets how full the progress bar is.
+     *
+     * @return the progress, 0.0 to 1.0
+     */
+    public double getProgress() {
+        return progress;
+    }
+
+    /**
+     * Gets how many seconds are left before the fish swims away.
+     *
+     * @return the time left
+     */
+    public double getTimeLeft() {
+        return timeLeft;
+    }
+
+    /**
+     * Gets how many seconds until the shock can be used again.
+     *
+     * @return the cooldown left, 0 when it's ready
+     */
+    public double getShockCooldown() {
+        return shockCooldown;
     }
 }

@@ -4,51 +4,48 @@ import fishing.model.bait.Bait;
 import fishing.model.bait.NormalBait;
 
 /**
- * The player: their points, their bait and the bait on the hook.
- * Points can only change through {@link #earn(int)} and {@link #spend(int)}, so they can never go negative.
+ * The player. Has points, an inventory of bait, and the bait currently on the hook.
  */
 public class Player {
-
     private int points;
-    private final Inventory inventory = new Inventory();
-    private Bait equippedBait = new NormalBait();
+    private Inventory inventory;
+    private Bait equippedBait;
 
     /**
-     * @param startingPoints points at the start of the game, 0 or more
+     * Creates a player with some starting points and normal bait on the hook.
+     *
+     * @param startingPoints points to start with (can't be negative)
      */
     public Player(int startingPoints) {
         if (startingPoints < 0) {
-            throw new IllegalArgumentException("Starting points cannot be negative");
+            throw new IllegalArgumentException("Starting points can't be negative");
         }
-        this.points = startingPoints;
-    }
-
-    /** @return the player's points */
-    public int getPoints() {
-        return points;
+        points = startingPoints;
+        inventory = new Inventory();
+        equippedBait = new NormalBait();
     }
 
     /**
-     * Adds points.
+     * Adds points, for example after catching a fish.
      *
-     * @param amount points to add, 0 or more
+     * @param amount points to add
      */
-    public void earn(int amount) {
+    public void addPoints(int amount) {
         if (amount < 0) {
-            throw new IllegalArgumentException("Cannot earn a negative amount");
+            throw new IllegalArgumentException("Can't add negative points");
         }
         points += amount;
     }
 
     /**
-     * Takes away points.
+     * Spends points in the shop. If the player doesn't have enough, nothing changes.
      *
-     * @param amount points to spend, 0 or more
-     * @throws NotEnoughPointsException if the player has fewer points than that; nothing changes then
+     * @param amount points to spend
+     * @throws NotEnoughPointsException if the player has fewer points than amount
      */
-    public void spend(int amount) throws NotEnoughPointsException {
+    public void spendPoints(int amount) throws NotEnoughPointsException {
         if (amount < 0) {
-            throw new IllegalArgumentException("Cannot spend a negative amount");
+            throw new IllegalArgumentException("Can't spend negative points");
         }
         if (amount > points) {
             throw new NotEnoughPointsException(amount, points);
@@ -56,20 +53,10 @@ public class Player {
         points -= amount;
     }
 
-    /** @return the bait the player owns */
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    /** @return the bait on the hook */
-    public Bait getEquippedBait() {
-        return equippedBait;
-    }
-
     /**
-     * Puts a bait on the hook.
+     * Puts a bait on the hook. The player has to own it unless it's unlimited.
      *
-     * @param bait the bait to use; limited bait must be in the inventory
+     * @param bait the bait to use
      */
     public void equipBait(Bait bait) {
         if (!bait.isUnlimited() && inventory.getCount(bait) == 0) {
@@ -79,15 +66,42 @@ public class Player {
     }
 
     /**
-     * Uses up one of the bait on the hook. When the last one is used, the hook goes back to NormalBait.
+     * Uses up one of the equipped bait. If it runs out the hook goes back to normal bait.
      */
-    public void consumeEquippedBait() {
+    public void useEquippedBait() {
         if (equippedBait.isUnlimited()) {
             return;
         }
-        inventory.remove(equippedBait);
+        inventory.removeBait(equippedBait);
         if (inventory.getCount(equippedBait) == 0) {
             equippedBait = new NormalBait();
         }
+    }
+
+    /**
+     * Gets the player's points.
+     *
+     * @return the points
+     */
+    public int getPoints() {
+        return points;
+    }
+
+    /**
+     * Gets the player's bait inventory.
+     *
+     * @return the inventory
+     */
+    public Inventory getInventory() {
+        return inventory;
+    }
+
+    /**
+     * Gets the bait that is on the hook right now.
+     *
+     * @return the equipped bait
+     */
+    public Bait getEquippedBait() {
+        return equippedBait;
     }
 }

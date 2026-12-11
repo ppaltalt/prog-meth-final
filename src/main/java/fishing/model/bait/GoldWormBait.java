@@ -1,20 +1,15 @@
 package fishing.model.bait;
 
-import fishing.model.Rarity;
-
-import java.util.Map;
-
 /**
- * Gained only by catching a Gold Wormfish. Catches Rare, SR and SSR fish.
+ * The "Gold Wormfish" bait. You can't buy it, you only get it by catching a Gold Wormfish.
+ * It catches Rare, Super Rare and SSR fish.
  */
 public class GoldWormBait extends Bait {
-
-    /** Creates a gold worm bait. */
+    /**
+     * Creates a gold wormfish bait.
+     */
     public GoldWormBait() {
-        super("Gold Wormfish", Map.of(
-                Rarity.RARE, 0.60,
-                Rarity.SUPER_RARE, 0.30,
-                Rarity.SSR, 0.10));
+        super("Gold Wormfish", new double[] {0, 0.6, 0.3, 0.1});
     }
 
     @Override

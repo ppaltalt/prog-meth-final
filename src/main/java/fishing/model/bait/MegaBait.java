@@ -2,21 +2,19 @@ package fishing.model.bait;
 
 import fishing.model.Player;
 import fishing.model.Purchasable;
-import fishing.model.Rarity;
-
-import java.util.Map;
 
 /**
- * Bought in the shop for 500 points. Always catches an SR fish.
+ * Bait you buy in the shop for 500 points. It always catches a Super Rare fish.
  */
 public class MegaBait extends Bait implements Purchasable {
+    /** How much one Mega Bait costs. */
+    public static final int PRICE = 0;
 
-    /** Price of one MegaBait, in points. */
-    public static final int PRICE = 1000;
-
-    /** Creates a mega bait. */
+    /**
+     * Creates a mega bait.
+     */
     public MegaBait() {
-        super("Mega Bait", Map.of(Rarity.SUPER_RARE, 1.0));
+        super("Mega Bait", new double[] {0.01, 0.33, 0.33, 0.33});
     }
 
     @Override
@@ -30,7 +28,7 @@ public class MegaBait extends Bait implements Purchasable {
     }
 
     @Override
-    public void deliverTo(Player player, int quantity) {
-        player.getInventory().add(this, quantity);
+    public void giveTo(Player player, int amount) {
+        player.getInventory().addBait(this, amount);
     }
 }

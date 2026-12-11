@@ -1,72 +1,72 @@
 package fishing.logic;
 
 /**
- * The power meter shown while the player holds the left mouse button. The power sweeps from
- * 0.0 up to 1.0 and back down, over and over, until the button is released.
- * <p>
- * Near the top of the sweep there is a cast-bonus window. Releasing inside it doubles the
- * reward of the next fish that is caught.
+ * The power meter you see while holding the left mouse button to cast. The power goes up
+ * to 1.0, then back down to 0.0, and keeps going until the button is let go.
+ * Near the top there is a small cast bonus window.
  */
 public class CastMeter {
-
-    /** Seconds for one full sweep, 0.0 up to 1.0 and back to 0.0. */
-    public static final double SWEEP_SECONDS = 1.2;
-
-    /** Lowest power inside the cast-bonus window. */
-    public static final double BONUS_WINDOW_START = 0.60;
-    /** Highest power inside the cast-bonus window. */
-    public static final double BONUS_WINDOW_END = 0.95;
+    /** How much power is added per second (going from 0 to 1 takes 0.6 seconds). */
+    public static final double SPEED = 1.0 / 0.6;
+    /** The lowest power inside the cast bonus window. */
+    public static final double BONUS_START = 0.60;
+    /** The highest power inside the cast bonus window. */
+    public static final double BONUS_END = 0.95;
 
     private double power;
-    private boolean rising = true;
+    private boolean goingUp;
 
-    /** Starts a new cast from 0 power. */
-    public void reset() {
-        power = 0;
-        rising = true;
+    /**
+     * Creates a meter starting at 0 power.
+     */
+    public CastMeter() {
+        reset();
     }
 
     /**
-     * Moves the meter.
+     * Puts the meter back to 0 for a new cast.
+     */
+    public void reset() {
+        power = 0;
+        goingUp = true;
+    }
+
+    /**
+     * Moves the power up or down. Turns around when it hits 0 or 1.
      *
-     * @param dt seconds since the last frame
+     * @param dt time since the last frame in seconds
      */
     public void update(double dt) {
-        if (dt < 0) {
-            throw new IllegalArgumentException("dt cannot be negative");
-        }
-        double step = 2.0 * dt / SWEEP_SECONDS;
-        while (step > 0) {
-            if (rising) {
-                double room = 1.0 - power;
-                if (step < room) {
-                    power += step;
-                    step = 0;
-                } else {
-                    power = 1.0;
-                    step -= room;
-                    rising = false;
-                }
-            } else {
-                if (step < power) {
-                    power -= step;
-                    step = 0;
-                } else {
-                    step -= power;
-                    power = 0.0;
-                    rising = true;
-                }
+        if (goingUp) {
+            power += SPEED * dt;
+            if (power >= 1) {
+                power = 1;
+                goingUp = false;
+            }
+        } else {
+            power -= SPEED * dt;
+            if (power <= 0) {
+                power = 0;
+                goingUp = true;
             }
         }
     }
 
-    /** @return the current power, 0.0 to 1.0 */
+    /**
+     * Gets the current power.
+     *
+     * @return the power from 0.0 to 1.0
+     */
     public double getPower() {
         return power;
     }
 
-    /** @return true if the meter is inside the cast-bonus window */
+    /**
+     * Checks if the power is inside the cast bonus window right now.
+     *
+     * @return true if letting go now would hit the cast bonus
+     */
     public boolean isInBonusWindow() {
-        return power >= BONUS_WINDOW_START && power <= BONUS_WINDOW_END;
+        return power >= BONUS_START && power <= BONUS_END;
     }
 }

@@ -10,32 +10,30 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InventoryTest {
-
     @Test
-    void baitOfTheSameKindIsCountedTogether() {
+    void sameBaitIsCountedTogether() {
         Inventory inventory = new Inventory();
-        inventory.add(new BlueBait(), 2);
-        inventory.add(new BlueBait(), 3);
+        inventory.addBait(new BlueBait(), 2);
+        inventory.addBait(new BlueBait(), 3);
         assertEquals(5, inventory.getCount(new BlueBait()));
         assertEquals(0, inventory.getCount(new MegaBait()));
     }
 
     @Test
-    void removeTakesOneAndDropsEmptyEntries() {
+    void removeTakesOne() {
         Inventory inventory = new Inventory();
-        inventory.add(new MegaBait(), 1);
-        assertTrue(inventory.remove(new MegaBait()));
-        assertEquals(0, inventory.getCount(new MegaBait()));
-        assertTrue(inventory.getAllBait().isEmpty());
+        inventory.addBait(new MegaBait(), 2);
+        assertTrue(inventory.removeBait(new MegaBait()));
+        assertEquals(1, inventory.getCount(new MegaBait()));
     }
 
     @Test
-    void removeReturnsFalseWhenThereIsNone() {
-        assertFalse(new Inventory().remove(new BlueBait()));
+    void cantRemoveWhenEmpty() {
+        assertFalse(new Inventory().removeBait(new BlueBait()));
     }
 
     @Test
-    void quantityMustBePositive() {
-        assertThrows(IllegalArgumentException.class, () -> new Inventory().add(new BlueBait(), 0));
+    void amountMustBePositive() {
+        assertThrows(IllegalArgumentException.class, () -> new Inventory().addBait(new BlueBait(), 0));
     }
 }
