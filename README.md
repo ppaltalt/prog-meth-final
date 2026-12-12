@@ -17,7 +17,7 @@ There are 5 types of Baits.
 NormalBait: Unlimited Use. Catches C and R. Very small chance to catch SR 
 BlueBait: Costs 100 Points. Guaranteed to catch R.
 Wormfish: Only gained by catching "Wormfish." Catches R and SR.
-MegaBait: Costs 500 Points. Guaranteed to catch SR.
+MegaBait: Costs 1000 Points. Guaranteed to catch SR.
 GoldWormfish: Only gained by catching "Gold Wormfish." Catches R, SR and SSR.
 Here is the table of rarities for each bait.
 

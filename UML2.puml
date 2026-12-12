@@ -1,0 +1,81 @@
+@startuml
+class fishing.model.Inventory {
+- HashMap<String,Integer> baitCounts
++ <<Create>> Inventory()
++ void addBait(Bait,int)
++ boolean removeBait(Bait)
++ int getCount(Bait)
+}
+
+
+class fishing.model.Player {
+- int points
+- Inventory inventory
+- Bait equippedBait
++ <<Create>> Player(int)
++ void addPoints(int)
++ void spendPoints(int)
++ void equipBait(Bait)
++ void useEquippedBait()
++ int getPoints()
++ Inventory getInventory()
++ Bait getEquippedBait()
+}
+
+
+enum fishing.model.TimeOfDay {
++  DAY
++  AFTERNOON
++  NIGHT
+- String displayName
+~ <<Create>> TimeOfDay(String)
++ String getDisplayName()
++ {static} TimeOfDay fromTime(LocalTime)
+}
+
+
+class fishing.model.FishCollection {
+- HashMap<String,Integer> caughtCounts
++ <<Create>> FishCollection()
++ boolean addCatch(Fish)
++ boolean hasCaught(Fish)
++ int getCatchCount(Fish)
++ int getSpeciesCaught()
+}
+
+
+enum fishing.model.Rarity {
++  COMMON
++  RARE
++  SUPER_RARE
++  SSR
+- String displayName
+- int basePoints
+- double hookWindow
+- double barSize
+- double speed
+- double fillRate
+~ <<Create>> Rarity(String,int,double,double,double,double)
++ String getDisplayName()
++ int getBasePoints()
++ double getHookWindow()
++ double getBarSize()
++ double getSpeed()
++ double getFillRate()
+}
+
+
+interface fishing.model.Purchasable {
+~ String getName()
+~ int getPrice()
+~ void giveTo(Player,int)
+}
+
+class fishing.model.NotEnoughPointsException {
++ <<Create>> NotEnoughPointsException(int,int)
+}
+
+
+
+fishing.model.Exception <|-- fishing.model.NotEnoughPointsException
+@enduml

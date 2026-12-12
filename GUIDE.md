@@ -46,7 +46,7 @@ On the lake, click a bait slot (top left) to put it on the hook, + to open the s
 | Normal Bait | unlimited | 0.66 | 0.33 | 0.01 | 0 |
 | Blue Bait | shop, 100 points | 0 | 1 | 0 | 0 |
 | Wormfish | catch a Wormfish | 0 | 0.8 | 0.2 | 0 |
-| Mega Bait | shop, 500 points | 0 | 0 | 1 | 0 |
+| Mega Bait | shop, 1000 points | 0 | 0 | 1 | 0 |
 | Gold Wormfish | catch a Gold Wormfish | 0 | 0.6 | 0.3 | 0.1 |
 
 If a rarity has no fish in the current period (for example SSR fish only bite at Night), it is skipped and the other chances are scaled up so they still add up to 1. The bait is used up when a fish takes it.

@@ -51,7 +51,7 @@ class BaitTest {
     @Test
     void shopPricesMatchTheReadme() {
         assertEquals(100, new BlueBait().getPrice());
-        assertEquals(500, new MegaBait().getPrice());
+        assertEquals(1000, new MegaBait().getPrice());
     }
 
     @Test

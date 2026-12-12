@@ -23,9 +23,9 @@ class ShopTest {
     @Test
     void buyingTakesPointsAndGivesBait() throws NotEnoughPointsException {
         Shop shop = new Shop();
-        Player player = new Player(800);
+        Player player = new Player(1300);
         shop.buy(player, new BlueBait(), 3);
-        assertEquals(500, player.getPoints());
+        assertEquals(1000, player.getPoints());
         shop.buy(player, new MegaBait(), 1);
         assertEquals(0, player.getPoints());
         assertEquals(3, player.getInventory().getCount(new BlueBait()));
@@ -35,10 +35,10 @@ class ShopTest {
     @Test
     void cantBuyWithoutEnoughPoints() {
         Shop shop = new Shop();
-        Player player = new Player(499);
+        Player player = new Player(999);
         Purchasable mega = new MegaBait();
         assertThrows(NotEnoughPointsException.class, () -> shop.buy(player, mega, 1));
-        assertEquals(499, player.getPoints());
+        assertEquals(999, player.getPoints());
         assertEquals(0, player.getInventory().getCount(new MegaBait()));
     }
 

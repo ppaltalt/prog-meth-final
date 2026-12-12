@@ -1,0 +1,330 @@
+@startuml
+class fishing.logic.CastMeter {
++ {static} double SPEED
++ {static} double BONUS_START
++ {static} double BONUS_END
+- double power
+- boolean goingUp
++ <<Create>> CastMeter()
++ void reset()
++ void update(double)
++ double getPower()
++ boolean isInBonusWindow()
+}
+
+
+class fishing.model.behavior.BobbingBehavior {
+- double height
+- double period
+- double time
++ <<Create>> BobbingBehavior(double,double)
++ double move(double,double)
+}
+
+
+class fishing.logic.FishingSession {
++ {static} double MIN_WAIT
++ {static} double MAX_WAIT
+- GameState game
+- CastMeter castMeter
+- FishingPhase phase
+- boolean mouseHeld
+- String message
+- boolean bonusWindowOpen
+- boolean castBonus
+- boolean lastCatchDoubled
+- double waitTime
+- double biteTime
+- double hookTimeLeft
+- Fish hookedFish
+- LineBalanceMinigame minigame
+- int lastPoints
+- boolean lastWasNew
++ <<Create>> FishingSession(GameState)
++ void pressMouse()
++ void releaseMouse()
++ boolean pressSpace()
++ void update(double)
++ void reset()
++ void forgetMouse()
+- void cast()
+- void startBite()
+- void startFight()
+- void landFish()
++ FishingPhase getPhase()
++ boolean isIdle()
++ String getMessage()
++ boolean isMouseHeld()
++ CastMeter getCastMeter()
++ boolean isBonusWindowOpen()
++ boolean hasCastBonus()
++ boolean wasLastCatchDoubled()
++ double getHookTimeLeft()
++ Fish getHookedFish()
++ LineBalanceMinigame getMinigame()
++ int getLastPoints()
++ boolean isLastCatchNew()
+}
+
+
+class fishing.logic.Shop {
+- ArrayList<Purchasable> items
++ <<Create>> Shop()
++ ArrayList<Purchasable> getItems()
++ void buy(Player,Purchasable,int)
+}
+
+
+class fishing.logic.CatchPicker {
+- FishCatalog catalog
+- Random random
++ <<Create>> CatchPicker(FishCatalog,Random)
++ Fish pickFish(Bait,TimeOfDay)
++ double getChance(Rarity,Bait,TimeOfDay)
++ ArrayList<Fish> getPossibleFish(Bait,TimeOfDay,Rarity)
+- double getWeight(Rarity,Bait,TimeOfDay)
+- double getTotalWeight(Bait,TimeOfDay)
+- Rarity pickRarity(Bait,TimeOfDay)
+}
+
+
+interface fishing.model.behavior.FishBehavior {
+~ double move(double,double)
+}
+
+class fishing.model.behavior.GhostClone {
+- double offset
+- double opacity
++ <<Create>> GhostClone(double,double)
++ double getOffset()
++ double getOpacity()
+}
+
+
+class fishing.model.bait.NormalBait {
++ <<Create>> NormalBait()
++ boolean isUnlimited()
+}
+
+class fishing.logic.GameClock {
+- TimeOfDay fixedTime
++ <<Create>> GameClock()
++ TimeOfDay getTimeOfDay()
++ void setFixedTime(TimeOfDay)
+}
+
+
+abstract class fishing.model.bait.Bait {
+- String name
+- double[] chances
+# <<Create>> Bait(String,double[])
++ double getChance(Rarity)
++ boolean canAttract(Fish)
++ {abstract}boolean isUnlimited()
++ String getName()
++ String toString()
+}
+
+
+class fishing.model.bait.MegaBait {
++ {static} int PRICE
++ <<Create>> MegaBait()
++ boolean isUnlimited()
++ int getPrice()
++ void giveTo(Player,int)
+}
+
+
+class fishing.logic.FishCatalog {
+- ArrayList<Fish> allFish
++ <<Create>> FishCatalog()
++ <<Create>> FishCatalog(ArrayList<Fish>)
++ ArrayList<Fish> getAllFish()
++ int getFishCount()
+}
+
+
+class fishing.model.behavior.TrickingBehavior {
++ {static} double CLONE_OPACITY
++ {static} double FADE_TIME
+- double upTime
+- double downTime
+- double fadeTime
+- double[] heights
+- double[] periods
+- double[] times
++ <<Create>> TrickingBehavior(int,double,double,Random)
++ double move(double,double)
++ double getOpacity()
++ ArrayList<GhostClone> getGhostClones()
++ int getCloneCount()
+- double getCloneOpacity(double)
+}
+
+
+enum fishing.model.behavior.BehaviorSet {
++  GENTLE
++  QUICK
++  SINKING
++  BOB_AND_HIDE
++  BOB_AND_JOLT
++  RESTLESS
++  TRICKY
++  SSR_MOVES
++ ArrayList<FishBehavior> createBehaviors(Random)
++ {static} BehaviorSet forFish(Rarity,TimeOfDay)
+}
+
+
+class fishing.model.behavior.SinkingBehavior {
++ {static} double BOTTOM
++ {static} double RISE_FACTOR
+- double sinkSpeed
+- Random random
+- boolean rising
+- double riseTarget
++ <<Create>> SinkingBehavior(double,Random)
++ double move(double,double)
++ boolean isRising()
+}
+
+
+class fishing.logic.LineBalanceMinigame {
++ {static} double START_PROGRESS
++ {static} double DRAIN_RATE
++ {static} double LIFT
++ {static} double GRAVITY
++ {static} double MAX_SPEED
++ {static} double TIME_LIMIT
++ {static} double SHOCK_BOOST
++ {static} double SHOCK_COOLDOWN
+- Fish fish
+- ArrayList<FishBehavior> behaviors
+- double barSize
+- double fishPosition
+- double barPosition
+- double barSpeed
+- double progress
+- double timeLeft
+- double shockCooldown
+- boolean caught
+- boolean escaped
++ <<Create>> LineBalanceMinigame(Fish,ArrayList<FishBehavior>)
++ void update(double,boolean)
++ boolean shock()
+- void moveBar(double,boolean)
+- void moveFish(double)
++ boolean isFishInBar()
++ boolean canShock()
++ boolean isCaught()
++ boolean isEscaped()
++ boolean isOver()
++ double getFishOpacity()
++ ArrayList<GhostClone> getGhostClones()
++ Fish getFish()
++ double getFishPosition()
++ double getBarPosition()
++ double getBarSize()
++ double getProgress()
++ double getTimeLeft()
++ double getShockCooldown()
+}
+
+
+class fishing.model.bait.BlueBait {
++ {static} int PRICE
++ <<Create>> BlueBait()
++ boolean isUnlimited()
++ int getPrice()
++ void giveTo(Player,int)
+}
+
+
+class fishing.model.behavior.HidingBehavior {
++ {static} double FADE_TIME
+- double visibleTime
+- double hiddenTime
+- double fadeTime
+- double time
++ <<Create>> HidingBehavior(double,double)
++ double move(double,double)
++ double getOpacity()
++ ArrayList<GhostClone> getGhostClones()
+}
+
+
+enum fishing.logic.FishingPhase {
++  READY
++  CHARGING
++  WAITING
++  BITE
++  FIGHTING
++  CAUGHT
++  LOST
+}
+
+class fishing.model.bait.GoldWormBait {
++ <<Create>> GoldWormBait()
++ boolean isUnlimited()
+}
+
+class fishing.model.bait.WormBait {
++ <<Create>> WormBait()
++ boolean isUnlimited()
+}
+
+interface fishing.model.behavior.FishAppearance {
+~ double getOpacity()
+~ ArrayList<GhostClone> getGhostClones()
+}
+
+class fishing.logic.GameState {
+- Player player
+- FishCollection collection
+- FishCatalog catalog
+- CatchPicker catchPicker
+- Shop shop
+- GameClock clock
+- Random random
++ <<Create>> GameState()
++ <<Create>> GameState(FishCatalog,Random)
++ boolean isCollectionComplete()
++ Player getPlayer()
++ FishCollection getCollection()
++ FishCatalog getCatalog()
++ CatchPicker getCatchPicker()
++ Shop getShop()
++ GameClock getClock()
++ Random getRandom()
+}
+
+
+class fishing.model.behavior.JoltingBehavior {
+- double jumpSize
+- double minWait
+- double maxWait
+- Random random
+- double timeLeft
++ <<Create>> JoltingBehavior(double,double,double,Random)
++ double move(double,double)
+- double randomWait()
+}
+
+
+
+
+fishing.model.behavior.FishBehavior <|.. fishing.model.behavior.BobbingBehavior
+fishing.model.bait.Bait <|-- fishing.model.bait.NormalBait
+fishing.model.Purchasable <|.. fishing.model.bait.MegaBait
+fishing.model.bait.Bait <|-- fishing.model.bait.MegaBait
+fishing.model.behavior.FishBehavior <|.. fishing.model.behavior.TrickingBehavior
+fishing.model.behavior.FishAppearance <|.. fishing.model.behavior.TrickingBehavior
+fishing.model.behavior.FishBehavior <|.. fishing.model.behavior.SinkingBehavior
+fishing.model.Purchasable <|.. fishing.model.bait.BlueBait
+fishing.model.bait.Bait <|-- fishing.model.bait.BlueBait
+fishing.model.behavior.FishBehavior <|.. fishing.model.behavior.HidingBehavior
+fishing.model.behavior.FishAppearance <|.. fishing.model.behavior.HidingBehavior
+fishing.model.bait.Bait <|-- fishing.model.bait.GoldWormBait
+fishing.model.bait.Bait <|-- fishing.model.bait.WormBait
+fishing.model.behavior.FishBehavior <|.. fishing.model.behavior.JoltingBehavior
+@enduml
