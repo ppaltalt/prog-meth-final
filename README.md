@@ -1,9 +1,9 @@
 
 ### Where to find everything
-.jar: https://github.com/ppaltalt/prog-meth-final/releases/tag/1.0
-report: /report/report.pdf
-javadoc: /docs/ *or* https://ppaltalt.github.io/prog-meth-final
-UML: /src/main/resources/... UML1.png, UML2.png
+- .jar: https://github.com/ppaltalt/prog-meth-final/releases/tag/1.0
+- report: /report/report.pdf
+- javadoc: /docs/ *or* https://ppaltalt.github.io/prog-meth-final
+- UML: /src/main/resources/... UML1.png, UML2.png
 
 # Untitled Fishing Game
 A Simple Fishing Game. Click to start fishing. Click again to reel in. When a fish takes the bait. The player has a small window to click to reel the fish in. 
