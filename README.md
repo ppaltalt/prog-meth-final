@@ -1,3 +1,10 @@
+
+### Where to find everything
+.jar: https://github.com/ppaltalt/prog-meth-final/releases/tag/1.0
+report: /report/report.pdf
+javadoc: /docs/ *or* https://ppaltalt.github.io/prog-meth-final
+UML: /src/main/resources/... UML1.png, UML2.png
+
 # Untitled Fishing Game
 A Simple Fishing Game. Click to start fishing. Click again to reel in. When a fish takes the bait. The player has a small window to click to reel the fish in. 
 If the player does, it starts a minigame which will determine if a fish will be caught. If the player does not click in time, the fish swims away. The goal is to catch all 30 fish. 
