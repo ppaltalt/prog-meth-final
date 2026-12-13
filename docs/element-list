@@ -1,0 +1,7 @@
+fishing.logic
+fishing.model
+fishing.model.bait
+fishing.model.behavior
+fishing.model.fish
+fishing.ui
+fishing.util

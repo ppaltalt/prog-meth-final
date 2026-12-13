@@ -1,0 +1,1 @@
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html","k":"18"},{"l":"fishing.logic"},{"l":"fishing.model"},{"l":"fishing.model.bait"},{"l":"fishing.model.behavior"},{"l":"fishing.model.fish"},{"l":"fishing.ui"},{"l":"fishing.util"}];updateSearchResults();
